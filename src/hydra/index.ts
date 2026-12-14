@@ -1,3 +1,5 @@
+export * from "./ai/commandEngine"
+export * from "./ai/voiceCommands"
 export * from "./presentation/controller"
 export * from "./presentation/model"
 export * from "./presentation/storage"
