@@ -1,4 +1,5 @@
 export * from "./ai/commandEngine"
+export * from "./ai/recognitionCoordinator"
 export * from "./ai/voiceCommands"
 export * from "./presentation/controller"
 export * from "./presentation/model"
