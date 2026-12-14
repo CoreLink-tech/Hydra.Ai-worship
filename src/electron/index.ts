@@ -1,5 +1,6 @@
-// ----- FreeShow -----
-// This is the electron entry point
+// ----- Hydra Worship -----
+// This desktop entry point hosts the retained Electron foundation while
+// Hydra-owned presentation services are introduced behind explicit interfaces.
 
 import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
@@ -74,7 +75,7 @@ config.set("loaded", true)
 if (!config.get("loaded")) console.error("Could not get stored data!")
 
 // info
-console.info("Starting FreeShow...")
+console.info("Starting Hydra Worship...")
 if (!isProd) console.info("Building app! (This may take 5-40 seconds)")
 
 // set application menu
