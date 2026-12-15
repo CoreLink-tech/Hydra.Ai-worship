@@ -1,6 +1,7 @@
 <script lang="ts">
     import MainLayout from "./MainLayout.svelte"
     import MainOutput from "./MainOutput.svelte"
+    import HydraVolunteerBar from "./components/main/HydraVolunteerBar.svelte"
     import MediaSource from "./components/output/layers/MediaSource.svelte"
     import ContextMenu from "./components/context/ContextMenu.svelte"
     import Pdf from "./components/export/Pdf.svelte"
@@ -19,38 +20,26 @@
     import TooltipManager from "./components/main/TooltipManager.svelte"
     import QuickSearch from "./components/quicksearch/QuickSearch.svelte"
     import Center from "./components/system/Center.svelte"
+    import { hydraSimpleMode } from "./hydraStore"
     import { activeProfile, activeTimers, closeAd, currentWindow, disabledServers, events, language, loaded, localeDirection, os, outputDisplay, outputs, profiles, theme, themes, timers } from "./stores"
     import { focusArea, logerror, mainClick, toggleRemoteStream } from "./utils/common"
+    import { hydraKeydown } from "./utils/hydraShortcuts"
     import { keydown } from "./utils/shortcuts"
     import { startup } from "./utils/startup"
 
     startup()
 
     $: isWindows = !$currentWindow && $os.platform === "win32"
-
-    ///// UPDATERS /////
-
-    // countdown timer tick
     $: if ($activeTimers.length) startTimer()
     $: if (Object.keys($timers).length) checkTimers()
-
-    // check for show event
     $: if (Object.keys($events).length) startEventTimer()
-
-    // stream to OutputShow
     $: if (($loaded && $disabledServers.output_stream !== "") || !$outputDisplay) setTimeout(toggleRemoteStream, 1000)
-
-    // close youtube ad
     $: if ($closeAd) setTimeout(() => closeAd.set(false), 10)
 
-    // edge blending
     let blending = ""
     $: if ($currentWindow === "output" && Object.values($outputs)[0]?.blending) blending = getBlending()
-
-    // set language direction
     $: document.documentElement.setAttribute("dir", $localeDirection)
     $: document.documentElement.setAttribute("lang", $language)
-
     $: contrastColor = getContrast($themes[$theme]?.colors?.secondary || "")
     $: secondaryContrast = `--secondary-text: ${contrastColor === "#000000" ? "#131313" : "#f0f0ff"};`
     $: globalStyle = `${isWindows ? "height: calc(100% - 25px);" : ""}${secondaryContrast}${blending}`
@@ -58,20 +47,20 @@
     let ready = false
     $: if ($loaded) hasLoaded()
     function hasLoaded() {
-        setTimeout(() => {
-            // prevent brief flash
-            ready = true
-        }, 51)
+        setTimeout(() => (ready = true), 51)
+    }
+
+    function handleKeydown(event: KeyboardEvent) {
+        if (!hydraKeydown(event)) keydown(event)
     }
 </script>
 
-<svelte:window on:keydown={keydown} on:mousedown={focusArea} on:click={mainClick} on:error={logerror} on:unhandledrejection={logerror} />
+<svelte:window on:keydown={handleKeydown} on:mousedown={focusArea} on:click={mainClick} on:error={logerror} on:unhandledrejection={logerror} />
 
 {#if $currentWindow === "pdf"}
     <Pdf />
 {:else}
-    <!-- "isWindows" is only set in main window -->
-    {#if isWindows}
+    {#if isWindows && !$hydraSimpleMode}
         <MenuBar />
     {/if}
 
@@ -91,30 +80,19 @@
             <Recorder />
             <Guide />
             <ProgressPanel />
-
             <MainLayout />
-
+            <HydraVolunteerBar />
             {#if ready && Object.keys($profiles).filter((a) => a !== "admin").length && $activeProfile === null}
                 <ProfileSelector />
             {/if}
         {:else}
-            <Center>
-                <Loader size={2} />
-            </Center>
+            <Center><Loader size={2} /></Center>
         {/if}
     </main>
 {/if}
 
 <style>
-    main {
-        height: 100%;
-    }
-    main:not(.background) {
-        background-color: var(--primary);
-        /* background: linear-gradient(130deg, var(--primary) 0%, rgb(42, 44, 62) 100%); */
-    }
-
-    .closeAd {
-        height: 1px;
-    }
+    main { height: 100%; }
+    main:not(.background) { background-color: var(--primary); }
+    .closeAd { height: 1px; }
 </style>

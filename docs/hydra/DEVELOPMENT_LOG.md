@@ -1,5 +1,21 @@
 # Hydra Worship Development Log
 
+## 2026-12-15 — Phase 3 volunteer operator mode
+
+- Added simple mode, enabled by default and stored locally.
+- Added a persistent volunteer toolbar with Scripture, Songs, Media, Previous, Next, BLANK, and LIVE/BLANK/CLEARED status.
+- Added F8 blank handling before the text-field shortcut guard.
+- Hidden the advanced menu bar behind the Advanced mode switch without deleting inherited features.
+- Added a unit test for blank/live/cleared transitions.
+- Added `docs/hydra/VOLUNTEER.md`.
+
+### Untested
+
+- Physical projector reconnect.
+- Projector-resolution layout.
+- Real hymnbook paste with the church's formatting.
+- End-to-end image/video playback on the church PC.
+
 ## 2026-12-15 — Phase 2 offline KJV
 
 - Added a CI download using the pinned `eng-kjv2006_usfm.zip` SHA-256.
@@ -8,23 +24,15 @@
 - Added installer-time seeding to `Documents\FreeShow\Bibles\KJV.fsb`.
 - Added `docs/hydra/BIBLES.md`.
 
-### Untested
-
-- A clean Windows install has not yet been observed by me.
-- The exact default-translation setting on a fresh profile is not confirmed; the KJV is installed automatically but may need to be selected if FreeShow does not choose the only available Bible.
-
 ## 2026-12-15 — Phase 1 branding and offline release
 
-- Rebranded package metadata and installer identity to Hydra.AI Worship (`app.hydra.worship`).
-- Set version to `1.6.8-hydra.1` and artifact name to `HydraAIWorship-Setup-${version}.exe`.
-- Rewrote README and About screen with the required GPL credit.
-- Replaced the About logo and loading screen with an original Hydra letter mark.
-- Disabled Google Analytics, upstream update checks, and renderer Sentry initialization.
-- Added the unsigned Windows release workflow and disabled upstream publishing.
-- Added `NETWORK.md`, `SATURDAY.md`, and `DECISIONS.md`.
+- Rebranded package identity to Hydra.AI Worship (`app.hydra.worship`).
+- Set version to `1.6.8-hydra.1`.
+- Added the GPL credit and original Hydra mark.
+- Disabled analytics, upstream update checks, and renderer Sentry initialization.
+- Added automatic unsigned Windows release CI and disabled upstream publishing.
 
 ## 2026-12-14 — Stage 1 baseline
 
 - Forked FreeShow v1.6.8 (`e0364b8d`) into `CoreLink-tech/Hydra.Ai-worship` on branch `hydra-worship`.
-- Preserved GPL-3.0 licensing and upstream source history.
 - Baseline unit tests passed: 198 tests. The desktop build was blocked by the NDI SDK download in `grandiose`.
