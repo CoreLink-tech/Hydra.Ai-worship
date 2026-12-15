@@ -130,6 +130,8 @@ export class DownloadManager {
     safeUnlink(filePath: string): void {
         try {
             fs.unlinkSync(filePath)
-        } catch {}
+        } catch {
+            // the partial file was already removed or never created
+        }
     }
 }
