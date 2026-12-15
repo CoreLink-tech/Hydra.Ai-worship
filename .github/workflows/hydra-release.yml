@@ -15,7 +15,7 @@ jobs:
     windows_release:
         name: Build unsigned Windows installer
         runs-on: windows-2022
-        timeout-minutes: 90
+        timeout-minutes: 60
         steps:
             - uses: actions/checkout@v5
             - uses: actions/setup-node@v5
@@ -36,34 +36,6 @@ jobs:
             - name: Verify KJV
               shell: pwsh
               run: node scripts/hydra/check-kjv.mjs resources/bibles/KJV.fsb
-            - name: Download and verify speech runtime and model
-              shell: pwsh
-              run: |
-                  $modelDir = "resources/ai/nemotron/models"
-                  $runtimeDir = "resources/ai/sherpa-onnx"
-                  New-Item -ItemType Directory -Force -Path $modelDir, "$runtimeDir/sherpa-onnx-node", "$runtimeDir/sherpa-onnx-win-x64" | Out-Null
-                  $base = "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-int8-2026-06-11/resolve/cba1c96ca5ef0e8393b50584ae153a79145dc492"
-                  $files = @{
-                    "encoder.int8.onnx" = "2fff2166acaa535bd969fb223c1f0783d71029f143cb298bc54c2afe85abf772"
-                    "decoder.int8.onnx" = "19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0"
-                    "joiner.int8.onnx" = "4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce"
-                    "tokens.txt" = "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a"
-                  }
-                  foreach ($entry in $files.GetEnumerator()) {
-                    $out = Join-Path $modelDir $entry.Key
-                    Invoke-WebRequest -Uri "$base/$($entry.Key)" -OutFile $out
-                    $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
-                    if ($hash -ne $entry.Value) { throw "$($entry.Key) checksum mismatch: $hash" }
-                  }
-                  Invoke-WebRequest -Uri "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx" -OutFile "$modelDir/silero_vad.onnx"
-                  $vadHash = (Get-FileHash "$modelDir/silero_vad.onnx" -Algorithm SHA256).Hash.ToLower()
-                  if ($vadHash -ne "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6") { throw "VAD checksum mismatch: $vadHash" }
-                  Invoke-WebRequest -Uri "https://registry.npmjs.org/sherpa-onnx-node/-/sherpa-onnx-node-2.0.1.tgz" -OutFile runtime-node.tgz
-                  tar -xzf runtime-node.tgz -C "$runtimeDir/sherpa-onnx-node" --strip-components=1
-                  Invoke-WebRequest -Uri "https://registry.npmjs.org/sherpa-onnx-win-x64/-/sherpa-onnx-win-x64-2.0.1.tgz" -OutFile runtime-win.tgz
-                  tar -xzf runtime-win.tgz -C "$runtimeDir/sherpa-onnx-win-x64" --strip-components=1
-                  if (-not (Test-Path "$runtimeDir/sherpa-onnx-node/sherpa-onnx.js")) { throw "sherpa-onnx-node entry missing" }
-                  if (-not (Test-Path "$runtimeDir/sherpa-onnx-win-x64/sherpa-onnx.node")) { throw "sherpa-onnx native module missing" }
             - run: npm run lint
             - run: npm run test:unit
             - run: npm run build

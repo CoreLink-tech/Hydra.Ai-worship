@@ -1,21 +1,21 @@
 # Hydra Worship Development Log
 
-## 2026-12-15 — Phase 4 offline speech foundation
+## 2026-12-15 — Phase 4 first-launch speech setup
 
-- Added CI download and SHA-256 verification for the Nemotron int8 model, VAD, and sherpa-onnx 2.0.1 Windows runtime.
-- Packaged the speech runtime and model under `resources/ai`.
-- Added bundled-model fallback to `LocalModelManager`.
-- Recorded the OpenMDW-1.1 model licence, URLs, and checksums in `THIRD_PARTY.md`.
-- Documented measured and unmeasured speech behaviour in `SPEECH.md`.
+- Changed speech distribution from bundled model files to a one-time first-launch download.
+- Added a prominent **Install speech to scripture** prompt immediately after installation.
+- Added progress, skip, and retry behaviour using the inherited model manager.
+- Kept checksum verification and OpenMDW-1.1 licence documentation.
+- Removed speech files from the installer to keep releases small.
 
-### Not implemented yet
+### Still incomplete
 
-- Real WAV transcription test in CI.
+- Real WAV transcription test.
 - Required phrase-resolution tests.
-- RAM/CPU/latency measurements.
+- RAM, CPU, and latency measurements.
 - Auto-preview countdown and undo.
 - Local detection log.
-- Dedicated rehearsal recorder with clipping meter.
+- Dedicated rehearsal recorder and clipping meter.
 
 ## 2026-12-15 — Phase 3 volunteer operator mode
 

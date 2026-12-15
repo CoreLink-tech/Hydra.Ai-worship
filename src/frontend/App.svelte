@@ -1,6 +1,7 @@
 <script lang="ts">
     import MainLayout from "./MainLayout.svelte"
     import MainOutput from "./MainOutput.svelte"
+    import HydraSpeechSetup from "./components/main/HydraSpeechSetup.svelte"
     import HydraVolunteerBar from "./components/main/HydraVolunteerBar.svelte"
     import MediaSource from "./components/output/layers/MediaSource.svelte"
     import ContextMenu from "./components/context/ContextMenu.svelte"
@@ -82,6 +83,7 @@
             <ProgressPanel />
             <MainLayout />
             <HydraVolunteerBar />
+            <HydraSpeechSetup />
             {#if ready && Object.keys($profiles).filter((a) => a !== "admin").length && $activeProfile === null}
                 <ProfileSelector />
             {/if}

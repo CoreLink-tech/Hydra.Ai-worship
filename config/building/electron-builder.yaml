@@ -12,7 +12,7 @@ files:
     - "!**/node_modules/**/{CHANGELOG*,README*,test,tests,__tests__,example,examples,docs}"
     - "!**/node_modules/**/*.{map,d.ts,d.cts,d.mts,ts}"
     - "!**/node_modules/{@types,typescript}/**"
-    - "!**/node_modules/**/*.{pdb,iobj,ipdb,obj,lib,exp,a,o,c,cc,cpp,h,hpp,gyp*,vcxproj*,filters,sln}"
+    - "!**/node_modules/**/*.{pdb,iobj,ipdb,obj,lib,exp,a,o,cc,cpp,h,hpp,gyp*,vcxproj*,filters,sln}"
     - "!**/node_modules/**/prebuild/node-v*"
     - "!**/node_modules/grandiose/ndi/**"
     - "!**/node_modules/openmediatransport/lib/**"
@@ -28,8 +28,6 @@ extraResources:
           - connector-*
     - from: resources/bibles/
       to: bibles
-    - from: resources/ai/
-      to: ai
 
 win:
     target: NSIS
