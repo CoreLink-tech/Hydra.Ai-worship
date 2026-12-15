@@ -3,6 +3,8 @@ name: Hydra Windows Release
 on:
     workflow_dispatch:
     push:
+        branches:
+            - hydra-worship
         tags:
             - "hydra-v*"
 
@@ -40,7 +42,7 @@ jobs:
                   Stop-Process -Id $process.Id -Force
                   $uninstaller = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
                   if ($uninstaller) { Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait }
-            - name: Create prerelease
+            - name: Create or update prerelease
               shell: bash
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
