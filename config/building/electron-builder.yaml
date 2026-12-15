@@ -1,6 +1,6 @@
-appId: app.freeshow
-productName: FreeShow
-artifactName: FreeShow-${version}-${arch}.${ext}
+appId: app.hydra.worship
+productName: Hydra.AI Worship
+artifactName: HydraAIWorship-Setup-${version}.exe
 electronLanguages:
     - en-US
 
@@ -27,8 +27,6 @@ extraResources:
       filter:
           - connector-*
 
-# windows
-
 win:
     target: NSIS
     icon: build/public/icon.png
@@ -38,13 +36,15 @@ win:
         - "**/node_modules/openmediatransport/**"
         - "**/assets/bin/aero-peek-helper.exe"
         - "**/assets/bin/hid-input-helper.exe"
-    azureSignOptions:
-        publisherName: Live Church Solutions
-        endpoint: https://wus2.codesigning.azure.net/
-        certificateProfileName: FreeShow
-        codeSigningAccountName: FreeShow
 
-# linux
+nsis:
+    oneClick: false
+    perMachine: false
+    allowToChangeInstallationDirectory: true
+    createDesktopShortcut: true
+    createStartMenuShortcut: true
+    shortcutName: Hydra.AI Worship
+    uninstallDisplayName: Hydra.AI Worship
 
 linux:
     asarUnpack:
@@ -54,21 +54,11 @@ linux:
         - "**/node_modules/macadam/**/*.node"
         - "**/node_modules/libltc-wrapper/**/*"
     category: AudioVideo
-    target:
-        - AppImage
-        - deb
-        - rpm
+    target: [AppImage, deb, rpm]
     icon: build/public
 
 deb:
-    depends:
-        - libfontconfig1
-        - uuid-runtime
-        - libltc11
-        - libavahi-client3
-        - avahi-daemon
-
-# macos
+    depends: [libfontconfig1, uuid-runtime, libltc11, libavahi-client3, avahi-daemon]
 
 mac:
     icon: build/public/icon.png
@@ -77,13 +67,9 @@ mac:
         - "**/node_modules/openmediatransport/**"
     target:
         - target: dmg
-          arch:
-              - x64
-              - arm64
+          arch: [x64, arm64]
         - target: zip
-          arch:
-              - x64
-              - arm64
+          arch: [x64, arm64]
     category: public.app-category.utilities
     hardenedRuntime: true
     gatekeeperAssess: false
@@ -105,9 +91,5 @@ dmg:
     background: build/public/dmg.png
     sign: false
     contents:
-        - x: 140
-          y: 150
-        - x: 400
-          y: 150
-          type: link
-          path: /Applications
+        - { x: 140, y: 150 }
+        - { x: 400, y: 150, type: link, path: /Applications }

@@ -1,0 +1,51 @@
+name: Hydra Windows Release
+
+on:
+    workflow_dispatch:
+    push:
+        tags:
+            - "hydra-v*"
+
+permissions:
+    contents: write
+
+jobs:
+    windows_release:
+        name: Build unsigned Windows installer
+        runs-on: windows-2022
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npm run lint
+            - run: npm run test:unit
+            - run: npm run build
+            - run: npx electron-builder --config config/building/electron-builder.yaml --win nsis --x64 --publish never
+            - name: Smoke test installed app
+              shell: pwsh
+              run: |
+                  $installer = Get-ChildItem dist -Filter 'HydraAIWorship-Setup-*.exe' | Select-Object -First 1
+                  if (-not $installer) { throw 'Installer not found' }
+                  Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
+                  $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Hydra.AI Worship.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+                  if (-not $exe) { throw 'Installed executable not found' }
+                  $process = Start-Process -FilePath $exe.FullName -PassThru
+                  Start-Sleep -Seconds 15
+                  if ($process.HasExited) { throw "Application exited during smoke test with code $($process.ExitCode)" }
+                  $windows = Get-Process -Id $process.Id | Select-Object -ExpandProperty MainWindowTitle
+                  Write-Host "Main window title: $windows"
+                  Stop-Process -Id $process.Id -Force
+                  $uninstaller = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+                  if ($uninstaller) { Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait }
+            - name: Create prerelease
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  TAG="${GITHUB_REF_NAME}"
+                  if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="hydra-v${VERSION}"; fi
+                  gh release create "$TAG" dist/HydraAIWorship-Setup-*.exe --prerelease --generate-notes --title "Hydra.AI Worship $VERSION" || gh release upload "$TAG" dist/HydraAIWorship-Setup-*.exe --clobber

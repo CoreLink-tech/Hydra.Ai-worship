@@ -1,41 +1,36 @@
 # Hydra Worship Development Log
 
+## 2026-12-15 — Phase 1 branding and offline release
+
+### Changes
+
+- Rebranded package metadata and installer identity to Hydra.AI Worship (`app.hydra.worship`).
+- Set version to `1.6.8-hydra.1` and artifact name to `HydraAIWorship-Setup-${version}.exe`.
+- Rewrote README and About screen with the required GPL credit: “Based on FreeShow by ChurchApps (GPL-3.0)”.
+- Replaced the FreeShow About logo and loading screen with an original Hydra.AI Worship letter mark.
+- Disabled Google Analytics delivery, upstream update checks, and renderer Sentry initialization.
+- Added an unsigned Windows GitHub Actions release workflow triggered manually and by `hydra-v*` tags.
+- Disabled upstream FreeShow release and WinGet publishing workflows.
+- Added `NETWORK.md`, `SATURDAY.md`, and `DECISIONS.md`.
+
+### Files changed
+
+- `package.json`, `config/building/electron-builder.yaml`, `README.md`
+- `src/frontend/utils/analytics.ts`, `src/electron/utils/updater.ts`, `src/frontend/main.ts`
+- `src/frontend/components/main/popups/About.svelte`
+- `public/loading.html`, `public/hydra-mark.svg`
+- `.github/workflows/hydra-release.yml`, `.github/workflows/release.yml`, `.github/workflows/winget.yml`
+- `docs/hydra/NETWORK.md`, `docs/hydra/SATURDAY.md`, `docs/hydra/DECISIONS.md`
+
+### Validation status
+
+- No CI run has completed for this change set yet.
+- The release workflow includes lint, unit tests, production build, NSIS packaging, a silent install/launch smoke test, and prerelease upload.
+- Not yet verified: clean Windows install, projector output, mixer audio, 6 GB RAM performance, and the no-outbound-request acceptance test.
+
 ## 2026-12-14 — Stage 1 baseline
 
-### Completed
-
-- Located and authenticated to the `CoreLink-tech/Hydra.Ai-worship` GitHub repository.
-- Confirmed the repository was initially empty.
-- Cloned the official `ChurchApps/FreeShow` repository at v1.6.8 (`e0364b8d`).
-- Created and pushed the `hydra-worship` branch in the Hydra repository from the FreeShow upstream `main` branch.
-- Preserved the `upstream` remote pointing to `https://github.com/ChurchApps/FreeShow.git`.
-- Inspected the Electron/Svelte/TypeScript structure, build scripts, GPL-3.0 license, Bible features, speech-to-text, local model management, and output/presentation paths.
-- Identified that the baseline already includes offline Bible caching/search, deterministic reference parsing, local speech-to-text integration, confidence settings, and presentation output infrastructure.
-- Added `docs/hydra/ARCHITECTURE.md` with integration boundaries and licensing notes.
-
-### Files created
-
-- `docs/hydra/ARCHITECTURE.md`
-- `docs/hydra/DEVELOPMENT_LOG.md`
-
-### Dependency/build status
-
-- Node.js: v22.23.4
-- npm: v10.9.9
-- `npm ci`: blocked during the `grandiose` postinstall script while downloading the NDI SDK; the remote server aborted the request.
-- No application source build or runtime claim is made until dependencies install successfully.
-
-### Known blocker
-
-The native NDI SDK download used by `grandiose` is currently unreliable in this environment. Retry the install or use a documented local NDI SDK/cache before validating the full Electron runtime.
-
-### Next tasks
-
-1. Complete the dependency installation and run the original FreeShow baseline checks.
-2. Add Hydra application identity with an explicit modified-source notice while preserving FreeShow functionality and GPL notices.
-3. Extract or formalize the scripture command/event boundary so voice recognition cannot directly manipulate UI state.
-4. Add focused parser and command tests before changing live presentation behavior.
-
-## Validation results
-
-The scripts-disabled dependency installation completed successfully, installing 1,049 packages. The existing unit suite passed with 15 test files and 198 tests passing. The formatting check failed on 47 existing files. `svelte-check` completed but reported 201 errors, 60 warnings, and 236 hints in the upstream baseline, including TypeScript nullability errors in `src/server/remote/components/show/Textbox.svelte` and `src/frontend/components/main/popups/export/Export.svelte`, among other existing diagnostics. These baseline issues were not rewritten as part of the Hydra acquisition checkpoint.
+- Forked FreeShow v1.6.8 (`e0364b8d`) into `CoreLink-tech/Hydra.Ai-worship` on branch `hydra-worship`.
+- Preserved GPL-3.0 licensing and upstream source history.
+- Added architecture notes and initial development log.
+- Baseline unit suite passed locally: 198 tests. Full desktop build was blocked by the NDI SDK download in `grandiose`.
