@@ -6,7 +6,6 @@ import { createFolder, getFolderSize } from "../../utils/files"
 
 export async function aiHandleLocalSetup(data: AiSetupOptions): Promise<boolean> {
     const { action, engineId, modelId, customPath } = data
-
     if (action === "verify") return LocalModelManager.verifyCustomPath(engineId, customPath || "")
 
     const actions = {
@@ -19,10 +18,10 @@ export async function aiHandleLocalSetup(data: AiSetupOptions): Promise<boolean>
 }
 
 const BIN_DIR = path.join(app.getPath("userData"), "bin")
+const BUNDLED_AI_DIR = path.join(process.resourcesPath, "ai")
 
 export class LocalModelManager {
     private static getManager(engineId: string) {
-        // require lazily to avoid circular imports when models import these helpers
         if (engineId === "nemotron") return require("./models/nemotron").NemotronSetupManager
         return null
     }
@@ -38,7 +37,15 @@ export class LocalModelManager {
     }
 
     static getEngineDir = (engineId: string) => path.join(BIN_DIR, engineId)
-    static getModelDir = (engineId: string) => path.join(BIN_DIR, engineId, "models")
+    static getBundledModelDir = (engineId: string) => path.join(BUNDLED_AI_DIR, engineId, "models")
+
+    static getModelDir = (engineId: string) => {
+        const userDir = path.join(BIN_DIR, engineId, "models")
+        const bundledDir = this.getBundledModelDir(engineId)
+        if (engineId === "nemotron" && !fs.existsSync(path.join(userDir, "encoder.int8.onnx")) && fs.existsSync(path.join(bundledDir, "encoder.int8.onnx"))) return bundledDir
+        return userDir
+    }
+
     static getModelPath = (engineId: string, modelId: string) => path.join(this.getModelDir(engineId), `ggml-${modelId}.bin`)
 
     static getEnginePath(engineId: string) {

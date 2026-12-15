@@ -1,38 +1,36 @@
 # Hydra Worship Development Log
 
+## 2026-12-15 — Phase 4 offline speech foundation
+
+- Added CI download and SHA-256 verification for the Nemotron int8 model, VAD, and sherpa-onnx 2.0.1 Windows runtime.
+- Packaged the speech runtime and model under `resources/ai`.
+- Added bundled-model fallback to `LocalModelManager`.
+- Recorded the OpenMDW-1.1 model licence, URLs, and checksums in `THIRD_PARTY.md`.
+- Documented measured and unmeasured speech behaviour in `SPEECH.md`.
+
+### Not implemented yet
+
+- Real WAV transcription test in CI.
+- Required phrase-resolution tests.
+- RAM/CPU/latency measurements.
+- Auto-preview countdown and undo.
+- Local detection log.
+- Dedicated rehearsal recorder with clipping meter.
+
 ## 2026-12-15 — Phase 3 volunteer operator mode
 
-- Added simple mode, enabled by default and stored locally.
-- Added a persistent volunteer toolbar with Scripture, Songs, Media, Previous, Next, BLANK, and LIVE/BLANK/CLEARED status.
-- Added F8 blank handling before the text-field shortcut guard.
-- Hidden the advanced menu bar behind the Advanced mode switch without deleting inherited features.
-- Added a unit test for blank/live/cleared transitions.
-- Added `docs/hydra/VOLUNTEER.md`.
-
-### Untested
-
-- Physical projector reconnect.
-- Projector-resolution layout.
-- Real hymnbook paste with the church's formatting.
-- End-to-end image/video playback on the church PC.
+- Added simple mode, persistent volunteer bar, F8 blank toggle, status badge, and advanced-mode switch.
+- Added blank-state unit tests and `VOLUNTEER.md`.
 
 ## 2026-12-15 — Phase 2 offline KJV
 
-- Added a CI download using the pinned `eng-kjv2006_usfm.zip` SHA-256.
-- Added a USFM-to-FreeShow `.fsb` converter.
-- Added CI checks for 66 books, 31,102 verses, and exact KJV reference text.
-- Added installer-time seeding to `Documents\FreeShow\Bibles\KJV.fsb`.
-- Added `docs/hydra/BIBLES.md`.
+- Added pinned KJV download, conversion, installer seeding, and exact-text CI checks.
+- Added `BIBLES.md`.
 
 ## 2026-12-15 — Phase 1 branding and offline release
 
-- Rebranded package identity to Hydra.AI Worship (`app.hydra.worship`).
-- Set version to `1.6.8-hydra.1`.
-- Added the GPL credit and original Hydra mark.
-- Disabled analytics, upstream update checks, and renderer Sentry initialization.
-- Added automatic unsigned Windows release CI and disabled upstream publishing.
+- Rebranded the app, added GPL credit, disabled telemetry/update checks, and added automatic unsigned Windows release CI.
 
 ## 2026-12-14 — Stage 1 baseline
 
-- Forked FreeShow v1.6.8 (`e0364b8d`) into `CoreLink-tech/Hydra.Ai-worship` on branch `hydra-worship`.
-- Baseline unit tests passed: 198 tests. The desktop build was blocked by the NDI SDK download in `grandiose`.
+- Forked FreeShow v1.6.8 and preserved GPL-3.0 history.

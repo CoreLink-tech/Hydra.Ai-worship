@@ -28,6 +28,8 @@ extraResources:
           - connector-*
     - from: resources/bibles/
       to: bibles
+    - from: resources/ai/
+      to: ai
 
 win:
     target: NSIS
