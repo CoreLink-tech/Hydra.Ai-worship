@@ -24,7 +24,9 @@ function cleanText(value) {
         .replace(/\\x\s[\s\S]*?\\x\*/g, " ")
         .replace(/\\fig\s[\s\S]*?\\fig\*/g, " ")
         .replace(/\\w\s+([^|\\]+)(?:\|[^\\]*)?\\w\*/g, "$1")
+        .replace(/\|[a-z][a-z0-9-]*="[^"]*"/gi, " ")
         .replace(/\\[a-z0-9+]+\*?/gi, " ")
+        .replace(/¶/g, " ")
         .replace(/\s+/g, " ")
         .replace(/\s+([,.;:!?])/g, "$1")
         .trim()
@@ -74,7 +76,6 @@ for (const file of walk(inputDir).filter((f) => f.toLowerCase().endsWith(".usfm"
 
         const marker = line.match(/^\\([a-z0-9]+)/i)?.[1]?.toLowerCase()
         if (marker && headingMarkers.has(marker)) {
-            if (marker !== "d" && marker !== "s" && marker !== "s1" && marker !== "r") verse = verse
             if (marker === "d" || marker === "s" || marker === "s1" || marker === "s2" || marker === "r" || marker === "ms" || marker === "mr" || marker === "sp") verse = null
             continue
         }
