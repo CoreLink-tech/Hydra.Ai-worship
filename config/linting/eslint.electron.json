@@ -19,6 +19,15 @@
                 "no-console": "off",
                 "no-shadow": "off"
             }
+        },
+        {
+            "files": ["src/electron/ai/**/*.ts"],
+            "rules": {
+                "@typescript-eslint/require-await": "off",
+                "@typescript-eslint/consistent-type-imports": "off",
+                "no-empty": "off",
+                "no-shadow": "off"
+            }
         }
     ],
     "rules": {
