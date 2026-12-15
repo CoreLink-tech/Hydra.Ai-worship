@@ -28,8 +28,10 @@ jobs:
               run: |
                   Invoke-WebRequest -Uri "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip" -OutFile kjv.zip
                   $hash = (Get-FileHash kjv.zip -Algorithm SHA256).Hash.ToLower()
-                  if ($hash -ne "aec1b3b26c622fd3d963d2bbac963016b9513246ffbfa20da00bb100372ea007") { throw "KJV archive checksum mismatch: $hash" }
+                  Write-Host "KJV archive SHA-256: $hash"
+                  if ($hash -ne "78f16ccdd16a03866285e103a0bb147480efaab6466d345e6de26a6cf0486d92") { throw "KJV archive checksum mismatch: $hash" }
                   Expand-Archive kjv.zip -DestinationPath kjv-usfm -Force
+                  Get-ChildItem kjv-usfm -Recurse | Select-Object FullName, Length
             - name: Convert KJV
               shell: pwsh
               run: node scripts/hydra/prepare-kjv.mjs kjv-usfm resources/bibles/KJV.fsb
