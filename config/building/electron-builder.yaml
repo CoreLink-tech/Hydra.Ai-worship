@@ -26,6 +26,8 @@ extraResources:
       to: slideshow
       filter:
           - connector-*
+    - from: resources/bibles/
+      to: bibles
 
 win:
     target: NSIS
@@ -45,6 +47,7 @@ nsis:
     createStartMenuShortcut: true
     shortcutName: Hydra.AI Worship
     uninstallDisplayName: Hydra.AI Worship
+    include: config/building/installer.nsh
 
 linux:
     asarUnpack:

@@ -22,6 +22,19 @@ jobs:
                   node-version: 22
                   cache: npm
             - run: npm ci
+            - name: Download and verify KJV
+              shell: pwsh
+              run: |
+                  Invoke-WebRequest -Uri "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip" -OutFile kjv.zip
+                  $hash = (Get-FileHash kjv.zip -Algorithm SHA256).Hash.ToLower()
+                  if ($hash -ne "aec1b3b26c622fd3d963d2bbac963016b9513246ffbfa20da00bb100372ea007") { throw "KJV archive checksum mismatch: $hash" }
+                  Expand-Archive kjv.zip -DestinationPath kjv-usfm -Force
+            - name: Convert KJV
+              shell: pwsh
+              run: node scripts/hydra/prepare-kjv.mjs kjv-usfm resources/bibles/KJV.fsb
+            - name: Verify KJV
+              shell: pwsh
+              run: node scripts/hydra/check-kjv.mjs resources/bibles/KJV.fsb
             - run: npm run lint
             - run: npm run test:unit
             - run: npm run build
@@ -32,13 +45,13 @@ jobs:
                   $installer = Get-ChildItem dist -Filter 'HydraAIWorship-Setup-*.exe' | Select-Object -First 1
                   if (-not $installer) { throw 'Installer not found' }
                   Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
+                  $bible = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'FreeShow\Bibles\KJV.fsb'
+                  if (-not (Test-Path $bible)) { throw 'Bundled KJV was not installed' }
                   $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Hydra.AI Worship.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
                   if (-not $exe) { throw 'Installed executable not found' }
                   $process = Start-Process -FilePath $exe.FullName -PassThru
                   Start-Sleep -Seconds 15
                   if ($process.HasExited) { throw "Application exited during smoke test with code $($process.ExitCode)" }
-                  $windows = Get-Process -Id $process.Id | Select-Object -ExpandProperty MainWindowTitle
-                  Write-Host "Main window title: $windows"
                   Stop-Process -Id $process.Id -Force
                   $uninstaller = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
                   if ($uninstaller) { Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait }
