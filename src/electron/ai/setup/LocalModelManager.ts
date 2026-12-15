@@ -118,7 +118,7 @@ export class LocalModelManager {
     static deleteEngine = (engineId: string) => this.removePath(this.getEngineDir(engineId), true)
 
     private static ENGINES = ["nemotron", "sherpa-onnx"]
-    static getDownloadedBinFiles() {
+    static async getDownloadedBinFiles() {
         const files = this.ENGINES.map((engineFolder) => {
             const filePath = path.join(BIN_DIR, engineFolder)
             const size = getFolderSize(filePath)
