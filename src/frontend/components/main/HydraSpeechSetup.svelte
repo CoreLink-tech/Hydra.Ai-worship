@@ -4,6 +4,7 @@
     import { Main } from "../../../types/IPC/Main"
     import { requestMain } from "../../IPC/main"
     import { mediaDownloads } from "../../stores"
+    import { hydraSpeechSetupOpen } from "../../hydraStore"
 
     let status: EngineStatus | null = null
     let checking = true
@@ -13,6 +14,7 @@
     $: download = $mediaDownloads.get("nemotron")
     $: downloading = downloadStarted || download?.status === "downloading"
     $: percent = download?.total ? Math.min(100, Math.floor((download.progress / download.total) * 100)) : 0
+    $: show = ($hydraSpeechSetupOpen || !dismissed) && !checking && !status?.ready
 
     async function check() {
         checking = true
@@ -27,18 +29,22 @@
         await requestMain(Main.AI_SETUP, { action: "download", engineId: "nemotron" }, undefined, 60 * 60 * 1000)
         downloadStarted = false
         await check()
-        if (status?.ready) localStorage.setItem("hydra_speech_setup_dismissed", "true")
+        if (status?.ready) {
+            localStorage.setItem("hydra_speech_setup_dismissed", "true")
+            hydraSpeechSetupOpen.set(false)
+        }
     }
 
     function skip() {
         dismissed = true
+        hydraSpeechSetupOpen.set(false)
         localStorage.setItem("hydra_speech_setup_dismissed", "true")
     }
 
     onMount(check)
 </script>
 
-{#if !dismissed && !checking && !status?.ready}
+{#if show}
     <aside class="speech-backdrop" aria-label="Speech to scripture setup">
         <section class="speech-setup">
             <button class="close" aria-label="Skip for now" on:click={skip}>×</button>
@@ -60,7 +66,7 @@
 {/if}
 
 <style>
-    .speech-backdrop { position: fixed; inset: auto 18px 18px auto; z-index: 9500; width: min(420px, calc(100vw - 36px)); background: transparent; pointer-events: none; }
+    .speech-backdrop { position: fixed; inset: auto 18px 108px auto; z-index: 9500; width: min(420px, calc(100vw - 36px)); background: transparent; pointer-events: none; }
     .speech-setup { position: relative; padding: 20px; border-radius: 14px; background: #111827; color: white; box-shadow: 0 16px 48px #000a; text-align: left; pointer-events: auto; border: 1px solid #334155; }
     .close { position: absolute; top: 6px; right: 10px; border: 0; background: transparent; color: #cbd5e1; font-size: 24px; cursor: pointer; }
     .mark { width: 38px; height: 38px; margin-bottom: 10px; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #0b6e99, #16b8a6); }

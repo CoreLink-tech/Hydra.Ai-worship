@@ -3,7 +3,7 @@
     import { OutputHelper } from "../helpers/OutputHelper"
     import { toggleOutputs } from "../helpers/output"
     import { activeDrawerTab, drawer, outputs } from "../../stores"
-    import { hydraBlanked, hydraSimpleMode } from "../../hydraStore"
+    import { hydraBlanked, hydraSimpleMode, hydraSpeechOpen, hydraSpeechSetupOpen } from "../../hydraStore"
     import { nextBlankState } from "../../utils/hydraBlank"
     import { getLiveOutput, hasLiveContent } from "../../utils/hydraOutput"
 
@@ -19,6 +19,11 @@
         activeDrawerTab.set(tab)
         if (get(drawer).height < 300) drawer.set({ height: get(drawer).stored || 300, stored: null })
     }
+
+    function openSpeech() {
+        hydraSpeechSetupOpen.set(true)
+        hydraSpeechOpen.set(true)
+    }
 </script>
 
 <div class="hydra-bar" class:compact={!$hydraSimpleMode}>
@@ -27,6 +32,7 @@
         <button on:click={() => openDrawer("scripture")}>Scripture</button>
         <button on:click={() => openDrawer("shows")}>Songs</button>
         <button on:click={() => openDrawer("media")}>Media</button>
+        <button on:click={openSpeech}>Speech</button>
         <button on:click={() => OutputHelper.advanceOutputs("previous")}>Previous</button>
         <button on:click={() => OutputHelper.advanceOutputs("next")}>Next</button>
     {/if}
