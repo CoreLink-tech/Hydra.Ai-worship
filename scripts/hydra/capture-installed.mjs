@@ -12,6 +12,12 @@ const record = (line) => {
 }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+const watchdog = setTimeout(() => {
+    record("Watchdog expired; exiting")
+    process.exit(0)
+}, 120000)
+watchdog.unref()
+
 const watch = (page) => {
     record(`attached page url=${page.url()}`)
     page.on("console", (message) => record(`[page:${message.type()}] ${message.text()}`))
@@ -68,4 +74,7 @@ for (const [index, window] of app.windows().entries()) {
 
 record("Closing app")
 await Promise.race([app.close(), delay(5000)]).catch((error) => record(`close failed: ${error}`))
+try { app.process().kill("SIGKILL") } catch (error) { record(`kill failed: ${error}`) }
 record("Done")
+clearTimeout(watchdog)
+process.exit(0)
