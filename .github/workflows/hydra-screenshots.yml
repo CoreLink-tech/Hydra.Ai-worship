@@ -1,4 +1,4 @@
-# 2026-12-16: Capture the published installer UI separately from release checks.
+# 2026-12-16: Capture startup and a follow-up 60 seconds later.
 name: Hydra Installer Screenshots
 on:
   workflow_dispatch:
@@ -26,23 +26,26 @@ jobs:
           if (-not $exe) { throw 'Installed app not found' }
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           New-Item screenshots -ItemType Directory -Force | Out-Null
+          function Save-Screenshot($name) {
+            $app.Refresh()
+            if ($app.HasExited) { throw "App exited: $($app.ExitCode)" }
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            try {
+              $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+              $bitmap.Save((Join-Path $PWD "screenshots/$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            } finally {
+              $graphics.Dispose()
+              $bitmap.Dispose()
+            }
+          }
           $app = Start-Process $exe.FullName -PassThru
           try {
-            foreach ($delay in @(8, 15)) {
-              Start-Sleep -Seconds $delay
-              $app.Refresh()
-              if ($app.HasExited) { throw "App exited: $($app.ExitCode)" }
-              $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-              $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
-              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-              try {
-                $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-                $bitmap.Save((Join-Path $PWD "screenshots/startup-$delay.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-              } finally {
-                $graphics.Dispose()
-                $bitmap.Dispose()
-              }
-            }
+            Start-Sleep -Seconds 8
+            Save-Screenshot 'startup'
+            Start-Sleep -Seconds 60
+            Save-Screenshot 'follow-up-60s-later'
           } finally {
             if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
           }
