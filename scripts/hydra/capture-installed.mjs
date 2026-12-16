@@ -41,6 +41,8 @@ if (mainWindow) {
     record(`main url=${mainWindow.url()} title=${await mainWindow.title()}`)
     const state = await mainWindow.evaluate(() => ({ readyState: document.readyState, body: document.body?.innerText?.slice(0, 3000), hasApi: Boolean(window.api) })).catch((error) => ({ error: String(error) }))
     record(`page state=${JSON.stringify(state, null, 2)}`)
+    const appVersion = await mainWindow.evaluate(() => document.body.innerText.match(/v\d+\.\d+\.\d+-hydra\.\d+/)?.[0] || "unknown")
+    record(`APP VERSION ${appVersion}`)
 
     try {
         await mainWindow.getByText("Get started!", { exact: true }).click({ timeout: 5000 })
@@ -60,6 +62,15 @@ if (mainWindow) {
     }
     await delay(1000)
 
+    try {
+        await mainWindow.getByText("Skip for now and continue", { exact: true }).click({ timeout: 3000 })
+        record("Speech installer dismissed")
+    } catch (error) {
+        await mainWindow.keyboard.press("Escape").catch(() => {})
+        record(`Speech installer dismiss fallback: ${error.message}`)
+    }
+    await delay(600)
+
     async function testScripture(reference, expected, filename) {
         try {
             await mainWindow.locator("#scripture").click({ timeout: 5000 })
@@ -67,6 +78,8 @@ if (mainWindow) {
             await mainWindow.keyboard.press("Control+f")
             const search = mainWindow.locator("input.drawer_search")
             await search.fill(reference)
+            await delay(1200)
+            await search.press("Enter")
             await delay(1800)
             const text = await mainWindow.locator("body").innerText()
             const found = text.includes(expected)
