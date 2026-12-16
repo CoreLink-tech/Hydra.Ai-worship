@@ -1,0 +1,54 @@
+# 2026-12-16: Capture the published installer UI separately from release checks.
+name: Hydra Installer Screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [hydra-worship]
+    paths: ['.github/workflows/hydra-screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Install published prerelease and capture startup
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download hydra-v1.6.8-hydra.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'HydraAIWorship-Setup-*.exe' --dir installer
+          if ($LASTEXITCODE -ne 0) { throw 'Release download failed' }
+          $setup = Get-ChildItem installer -Filter '*.exe' | Select-Object -First 1
+          $install = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exit: $($install.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Hydra.AI Worship.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'Installed app not found' }
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          New-Item screenshots -ItemType Directory -Force | Out-Null
+          $app = Start-Process $exe.FullName -PassThru
+          try {
+            foreach ($delay in @(8, 15)) {
+              Start-Sleep -Seconds $delay
+              $app.Refresh()
+              if ($app.HasExited) { throw "App exited: $($app.ExitCode)" }
+              $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+              $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+              try {
+                $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+                $bitmap.Save((Join-Path $PWD "screenshots/startup-$delay.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+              } finally {
+                $graphics.Dispose()
+                $bitmap.Dispose()
+              }
+            }
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hydra-installer-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
