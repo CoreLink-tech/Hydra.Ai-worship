@@ -49,6 +49,15 @@ if (mainWindow) {
         await mainWindow.keyboard.press("Escape").catch(() => {})
         record(`Onboarding dismiss fallback: ${error.message}`)
     }
+    await delay(1800)
+
+    try {
+        await mainWindow.getByText("Skip", { exact: true }).click({ timeout: 3000 })
+        record("Quick start guide dismissed with Skip")
+    } catch (error) {
+        await mainWindow.keyboard.press("Escape").catch(() => {})
+        record(`Quick start dismiss fallback: ${error.message}`)
+    }
     await delay(1000)
 
     async function testScripture(reference, expected, filename) {
