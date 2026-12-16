@@ -38,11 +38,21 @@ app.on("console", (message) => record(`[console:${message.type()}] ${message.tex
 app.on("window", watch)
 for (const page of app.windows()) watch(page)
 
+// Offline proof: cancel every http, https and websocket request that is not local.
+await app
+    .evaluate(({ session }) => {
+        session.defaultSession.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (details, callback) => {
+            callback({ cancel: !/^(https?|wss?):\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(details.url) })
+        })
+    })
+    .then(() => record("network blocked: only localhost allowed"))
+    .catch((error) => record(`network block failed: ${error.message}`))
+
 await delay(15000)
 const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((window) => ({ id: window.id, title: window.getTitle(), url: window.webContents.getURL(), visible: window.isVisible(), loading: window.webContents.isLoading(), crashed: window.webContents.isCrashed(), destroyed: window.isDestroyed() }))).catch((error) => ({ error: String(error) }))
 record(`electron windows=${JSON.stringify(windows, null, 2)}`)
 
-let mainWindow = app.windows().find((window) => window.url().includes("index.html"))
+let mainWindow = app.windows().find((window) => window.url().includes("index.html") && window !== undefined)
 for (let i = 0; i < 60 && !mainWindow; i++) { await delay(500); mainWindow = app.windows().find((window) => window.url().includes("index.html")) }
 record(`main window found=${Boolean(mainWindow)}`)
 result("main window opens", Boolean(mainWindow))
@@ -62,15 +72,8 @@ if (mainWindow) {
                 await delay(800)
                 return true
             } catch (error) {
-                try {
-                    await locator.click({ timeout: 2500, force: true })
-                    record(`${label} dismissed with force`)
-                    await delay(800)
-                    return true
-                } catch (inner) {
-                    await mainWindow.keyboard.press("Escape").catch(() => {})
-                    await delay(600)
-                }
+                await mainWindow.keyboard.press("Escape").catch(() => {})
+                await delay(600)
             }
         }
         record(`${label} could not be dismissed`)
@@ -83,100 +86,77 @@ if (mainWindow) {
     await delay(800)
     await dismissOverlay("Quick start guide", "Skip")
     await mainWindow.keyboard.press("Escape").catch(() => {})
-    await delay(1000)
+    await delay(2500)
 
-    // The drawer starts collapsed. Clicking the bar opens it so the Bible list and search field render.
-    const openDrawer = async () => {
-        const sections = mainWindow.locator(".drawer .content")
-        for (let attempt = 1; attempt <= 3; attempt++) {
-            const visible = await sections.first().isVisible().catch(() => false)
-            if (visible) return true
-            record(`drawer closed, opening (attempt ${attempt})`)
-            await mainWindow.locator(".drawer .top").first().click({ timeout: 3000, force: true }).catch(() => {})
-            await delay(900)
-        }
-        return await sections.first().isVisible().catch(() => false)
-    }
+    // Reports what is on top at the centre of an element. Nothing from the volunteer bar may cover it.
+    const coverage = (selector) =>
+        mainWindow.evaluate((sel) => {
+            const el = document.querySelector(sel)
+            if (!el) return "missing"
+            const rect = el.getBoundingClientRect()
+            const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            if (!hit) return "offscreen"
+            if (hit.closest(".hydra-bar")) return "covered by hydra-bar"
+            return el === hit || el.contains(hit) ? "ok" : `covered by ${hit.tagName}.${String(hit.className).slice(0, 40)}`
+        }, selector)
 
-    const drawerOpen = await openDrawer()
-    record(`DRAWER OPEN ${drawerOpen}`)
+    const tabCover = await coverage("#scripture")
+    result("volunteer bar does not cover the drawer tabs", tabCover === "ok", tabCover)
     await mainWindow.screenshot({ path: "screenshots/00-start.png", timeout: 7000 }).catch(() => {})
 
-    let tabOpen = false
-    for (let attempt = 1; attempt <= 3 && !tabOpen; attempt++) {
-        const tab = mainWindow.locator("#scripture")
-        try {
-            await tab.scrollIntoViewIfNeeded({ timeout: 3000 })
-            await tab.click({ timeout: 4000, force: true })
-            await delay(1000)
-            await openDrawer()
-            await delay(800)
-            tabOpen = await mainWindow.locator(".drawer .content").first().isVisible().catch(() => false)
-            record(`scripture tab attempt ${attempt}, drawer content visible=${tabOpen}`)
-        } catch (error) {
-            record(`scripture tab attempt ${attempt} failed: ${error.message.split("\n")[0]}`)
-            await mainWindow.keyboard.press("Escape").catch(() => {})
-            await delay(700)
-        }
+    // Volunteer path: the bar's own Scripture button, with no forced clicks.
+    let drawerHeight = 0
+    try {
+        await mainWindow.locator(".hydra-bar").getByRole("button", { name: "Scripture", exact: true }).click({ timeout: 6000 })
+        await delay(1800)
+        const box = await mainWindow.locator(".drawer").first().boundingBox()
+        drawerHeight = Math.round(box?.height || 0)
+    } catch (error) {
+        record(`scripture bar button failed: ${error.message.split("\n")[0]}`)
     }
-    result("scripture tab opens", tabOpen)
+    result("Scripture button opens the drawer to a usable height", drawerHeight >= 280, `height=${drawerHeight}px`)
     await mainWindow.screenshot({ path: "screenshots/01-scripture-tab.png", timeout: 7000 }).catch(() => {})
 
-    // Choose King James from the Bible list, then confirm the info panel shows it.
-    let kjvSelected = false
-    if (tabOpen) {
-        for (let attempt = 1; attempt <= 3 && !kjvSelected; attempt++) {
-            try {
-                const kjv = mainWindow.getByText("King James", { exact: false }).first()
-                await kjv.scrollIntoViewIfNeeded({ timeout: 3000 })
-                await kjv.click({ timeout: 4000, force: true })
-                await delay(1800)
-                const info = await mainWindow.locator(".drawer .right").innerText().catch(() => "")
-                kjvSelected = /King James/i.test(info)
-                record(`select King James attempt ${attempt}, info=${kjvSelected} (${info.slice(0, 80).replace(/\n/g, " ")})`)
-            } catch (error) {
-                record(`select King James attempt ${attempt} failed: ${error.message.split("\n")[0]}`)
-                await openDrawer()
-                await delay(700)
-            }
-        }
-    }
-    result("King James is the selected Bible", kjvSelected)
+    const tabAfter = await coverage("#scripture")
+    const searchAfter = await coverage(".drawer .top button.search")
+    result("nothing covers the Scripture tab or search button", tabAfter === "ok" && searchAfter === "ok", `tab=${tabAfter} search=${searchAfter}`)
 
-    // The search box only exists once the search button is pressed, so click it instead of using Ctrl+F.
+    const pageText = await mainWindow.locator("body").innerText().catch(() => "")
+    result("local King James is registered and listed", pageText.includes("King James Version (KJV)"), pageText.includes("King James Version (KJV)") ? "" : "label not on screen")
+
     const openSearch = async () => {
         const input = mainWindow.locator("input.drawer_search")
         if (await input.isVisible().catch(() => false)) return input
-        const button = mainWindow.locator(".top button.search").first()
-        await button.click({ timeout: 4000, force: true }).catch(() => {})
+        await mainWindow.locator(".drawer .top button.search").first().click({ timeout: 5000 })
         await delay(700)
         return input
     }
 
     const staleGenesis = /In the beginning God created the heavens? and the earth/
     async function testScripture(reference, expectedText, filename, label) {
-        if (!tabOpen) {
-            result(`${label} shows KJV verse text`, false, "scripture tab never opened")
-            return
-        }
         try {
-            await openDrawer()
             const search = await openSearch()
             await search.fill(reference, { timeout: 8000 })
             await delay(1800)
             await search.press("Enter")
-            await delay(2200)
+            await delay(2500)
             const text = await mainWindow.locator("body").innerText()
             const hasText = text.includes(expectedText)
             const stale = label !== "Genesis 10:1" && staleGenesis.test(text)
+            let liveOutput = false
+            for (const page of app.windows()) {
+                if (page === mainWindow) continue
+                const other = await page.evaluate(() => document.body?.innerText || "").catch(() => "")
+                if (other.includes(expectedText)) liveOutput = true
+            }
             await mainWindow.screenshot({ path: `screenshots/scripture-${filename}.png`, timeout: 7000 })
-            record(`SCRIPTURE ${reference}: found=${hasText} stale=${stale}`)
-            result(`${label} shows KJV verse text`, hasText && !stale, `found=${hasText} stale=${stale}`)
+            result(`${label} shows offline KJV text`, hasText && !stale, `found=${hasText} stale=${stale}`)
+            result(`${label} reaches the live output window`, liveOutput, liveOutput ? "" : "verse text not found in the output window")
             await search.fill("")
             await delay(300)
         } catch (error) {
             await mainWindow.keyboard.press("Escape").catch(() => {})
-            result(`${label} shows KJV verse text`, false, error.message.split("\n")[0])
+            result(`${label} shows offline KJV text`, false, error.message.split("\n")[0])
         }
     }
 

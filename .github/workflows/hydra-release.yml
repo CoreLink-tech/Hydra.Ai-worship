@@ -79,6 +79,9 @@ jobs:
             - name: Verify KJV
               shell: pwsh
               run: node scripts/hydra/check-kjv.mjs resources/bibles/KJV.fsb
+            - name: Prove the KJV file loads through json-bible
+              continue-on-error: true
+              run: node scripts/hydra/check-kjv-loads.mjs
             - name: Lint (advisory, inherited FreeShow debt)
               continue-on-error: true
               run: npm run lint
@@ -101,6 +104,7 @@ jobs:
                   Stop-Process -Id $process.Id -Force
                   "APP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
             - name: Capture installed app screenshots and log
+              id: ui
               continue-on-error: true
               run: node scripts/hydra/capture-installed.mjs
             - uses: actions/upload-artifact@v4
@@ -124,3 +128,9 @@ jobs:
                   TAG="${GITHUB_REF_NAME}"
                   if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then TAG="hydra-v${VERSION}"; fi
                   gh release create "$TAG" dist/HydraAIWorship-Setup-*.exe --prerelease --generate-notes --title "Hydra.AI Worship $VERSION" || gh release upload "$TAG" dist/HydraAIWorship-Setup-*.exe --clobber
+            - name: Fail the run if the installed-app checks failed
+              if: steps.ui.outcome == 'failure'
+              shell: bash
+              run: |
+                  echo "Installed-app checks failed. See test-summary.txt in the hydra-release-screenshots artifact."
+                  exit 1

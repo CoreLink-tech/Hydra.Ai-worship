@@ -24,6 +24,7 @@
     import { hydraSimpleMode } from "./hydraStore"
     import { activeProfile, activeTimers, closeAd, currentWindow, disabledServers, events, language, loaded, localeDirection, os, outputDisplay, outputs, profiles, theme, themes, timers } from "./stores"
     import { focusArea, logerror, mainClick, toggleRemoteStream } from "./utils/common"
+    import { ensureLocalKjv } from "./utils/hydraBibles"
     import { hydraKeydown } from "./utils/hydraShortcuts"
     import { keydown } from "./utils/shortcuts"
     import { startup } from "./utils/startup"
@@ -37,13 +38,19 @@
     $: if (($loaded && $disabledServers.output_stream !== "") || !$outputDisplay) setTimeout(toggleRemoteStream, 1000)
     $: if ($closeAd) setTimeout(() => closeAd.set(false), 10)
 
+    // Hydra: register the bundled offline King James once the app has loaded its settings.
+    $: if ($loaded && !$currentWindow) setTimeout(ensureLocalKjv, 800)
+
+    // Hydra: the volunteer bar is fixed to the bottom, so keep that strip free of app controls.
+    $: reserveBar = $loaded && !$currentWindow
+
     let blending = ""
     $: if ($currentWindow === "output" && Object.values($outputs)[0]?.blending) blending = getBlending()
     $: document.documentElement.setAttribute("dir", $localeDirection)
     $: document.documentElement.setAttribute("lang", $language)
     $: contrastColor = getContrast($themes[$theme]?.colors?.secondary || "")
     $: secondaryContrast = `--secondary-text: ${contrastColor === "#000000" ? "#131313" : "#f0f0ff"};`
-    $: globalStyle = `${isWindows ? "height: calc(100% - 25px);" : ""}${secondaryContrast}${blending}`
+    $: globalStyle = `${isWindows ? "height: calc(100% - 25px);" : ""}${secondaryContrast}${blending}${reserveBar ? "padding-bottom: 84px;box-sizing: border-box;" : ""}`
 
     let ready = false
     $: if ($loaded) hasLoaded()

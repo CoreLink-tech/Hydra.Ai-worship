@@ -1,6 +1,6 @@
 {
     "name": "hydra-ai-worship",
-    "version": "1.6.8-hydra.5",
+    "version": "1.6.8-hydra.6",
     "private": true,
     "main": "build/electron/index.js",
     "description": "Offline church presentation software for Hydra.AI Worship, based on FreeShow.",
