@@ -1,11 +1,10 @@
 <script lang="ts">
-    import { get } from "svelte/store"
     import { activeScripture, outputs } from "../../stores"
     import { hydraBlanked } from "../../hydraStore"
+    import { getLiveOutput, hasLiveContent } from "../../utils/hydraOutput"
 
-    $: currentOutput = Object.values($outputs)[0]
-    $: hasContent = !!(currentOutput?.out?.slide?.id || currentOutput?.out?.background?.path || currentOutput?.out?.background?.id || currentOutput?.out?.overlays?.length)
-    $: status = $hydraBlanked ? "BLANK" : hasContent ? "LIVE" : "READY"
+    $: currentOutput = getLiveOutput($outputs)
+    $: status = $hydraBlanked ? "BLANK" : hasLiveContent(currentOutput) ? "LIVE" : "READY"
     $: reference = $activeScripture?.reference
     $: bookName = reference?.book ? `Book ${reference.book}` : ""
     $: chapter = reference?.chapters?.[0] || ""
@@ -25,7 +24,7 @@
 </div>
 
 <style>
-    .live-panel { margin: 6px; border: 2px solid var(--primary-lighter); border-radius: 10px; background: var(--primary-darkest); overflow: hidden; }
+    .live-panel { flex: 0 0 auto; margin: 6px; border: 2px solid var(--primary-lighter); border-radius: 10px; background: var(--primary-darkest); overflow: hidden; }
     .live-panel.live { border-color: #047857; }
     .live-panel.blank { border-color: #b91c1c; }
     .head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--primary-darker); }

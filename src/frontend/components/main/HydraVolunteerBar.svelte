@@ -5,10 +5,10 @@
     import { activeDrawerTab, drawer, outputs } from "../../stores"
     import { hydraBlanked, hydraSimpleMode } from "../../hydraStore"
     import { nextBlankState } from "../../utils/hydraBlank"
+    import { getLiveOutput, hasLiveContent } from "../../utils/hydraOutput"
 
-    $: currentOutput = Object.values($outputs)[0]
-    $: hasContent = !!(currentOutput?.out?.slide?.id || currentOutput?.out?.background?.path || currentOutput?.out?.background?.id || currentOutput?.out?.overlays?.length)
-    $: status = $hydraBlanked ? "BLANK" : hasContent ? "LIVE" : "CLEARED"
+    $: currentOutput = getLiveOutput($outputs)
+    $: status = $hydraBlanked ? "BLANK" : hasLiveContent(currentOutput) ? "LIVE" : "CLEARED"
 
     function blank() {
         toggleOutputs()

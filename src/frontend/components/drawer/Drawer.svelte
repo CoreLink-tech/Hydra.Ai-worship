@@ -111,11 +111,9 @@
     const removeWhitespace = (v: string) => v.trim().replace(/\s+/g, " ")
     $: searchValue = removeWhitespace(searchValue) + (searchValue.endsWith(" ") ? " " : "")
 
-    // Enter may only display a verse that the search box has actually resolved
-    let scriptureResolved = false
-    $: if ($activeScripture) scriptureResolved = true
+    // Enter validates directly against the resolved reference. It must not depend on a
+    // local flag that every keystroke resets.
     function search() {
-        scriptureResolved = false
         scriptureStepped.set(false)
         if (storeHeight === null && $drawer.height > minHeight) return
         click(null)
@@ -175,10 +173,15 @@
         if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && $activeDrawerTab === "scripture") {
             e.preventDefault()
             e.stopPropagation()
-            // Never show a verse that was not typed or stepped to. Do nothing instead.
-            if (!searchMatchesReference(searchValue, $activeScripture?.reference as any, scriptureResolved, $scriptureStepped)) return
+            console.info("Hydra Enter: fired", { searchValue, reference: $activeScripture?.reference })
+            if (!searchMatchesReference(searchValue, $activeScripture?.reference as any, true, $scriptureStepped)) {
+                console.warn("Hydra Enter: search does not match the active reference", { searchValue, reference: $activeScripture?.reference })
+                newToast({ message: "That reference is not ready yet. Check the verse in the preview and press Enter again." })
+                return
+            }
             playScripture().then(() => {
                 const isLive = Object.values(get(outputs)).some((output: any) => output?.out?.slide?.id)
+                console.info("Hydra Enter: outputs after playScripture", { isLive })
                 if (!isLive) newToast({ message: "Verse not sent. Connect the projector in Extend mode and try again." })
                 ;(document.activeElement as any)?.blur()
             })

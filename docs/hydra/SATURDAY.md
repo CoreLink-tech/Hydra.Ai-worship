@@ -1,32 +1,16 @@
-# Saturday setup guide
+# Saturday projector check
 
-## Install
+The installed-app test runs on one display. It can prove that Enter writes the live slide and the status becomes LIVE, but it cannot prove the projector shows it.
 
-1. Open the GitHub Release link from church media team.
-2. Download `HydraAIWorship-Setup-<version>.exe`.
-3. Double-click it. Windows may show **Windows protected your PC**. Click **More info**, then **Run anyway**. This warning appears because the app is unsigned.
-4. Follow the installer and leave **Launch Hydra.AI Worship** checked.
+Do this at the church computer before the service:
 
-## Put the projector on the output screen
+1. Connect the projector and set Windows to **Extend**.
+2. Turn the internet off.
+3. Open Hydra.AI Worship.
+4. Press **Scripture** in the bottom bar.
+5. Search `John 3:16` and press **Enter**.
+6. Confirm the verse appears on the projector.
+7. Press **F8** once. The projector should go blank.
+8. Press **F8** again. The verse should return.
 
-1. Connect the projector and press **Windows + P**.
-2. Choose **Extend** (not Duplicate).
-3. In Hydra.AI Worship, open the output/display settings and choose the projector display.
-4. Drag the output window to the projector if Windows places it on the operator screen.
-
-## Choose the microphone
-
-1. Connect the church mixer cable to the PC audio input.
-2. Open Settings, then Audio Inputs.
-3. Select the mixer/USB audio device, not the laptop microphone.
-4. Speak at normal volume and confirm the level meter moves.
-
-## If something fails
-
-- If the app does not open, restart the PC and try again.
-- If the projector is black, press **Windows + P** and choose **Extend** again.
-- If there is no microphone level, reseat the cable and choose another input device.
-- If Windows blocks the installer, use **More info > Run anyway**.
-- Keep the previous installer available so you can reinstall if needed.
-
-This guide covers installation and hardware setup. Features not yet proven on the church PC are listed in the release report.
+If the preview shows the verse but the projector stays black, note whether the bar says LIVE or CLEARED, and capture the screen.
