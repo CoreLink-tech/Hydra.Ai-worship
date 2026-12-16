@@ -42,6 +42,15 @@ if (mainWindow) {
     const state = await mainWindow.evaluate(() => ({ readyState: document.readyState, body: document.body?.innerText?.slice(0, 3000), hasApi: Boolean(window.api) })).catch((error) => ({ error: String(error) }))
     record(`page state=${JSON.stringify(state, null, 2)}`)
 
+    try {
+        await mainWindow.getByText("Get started!", { exact: true }).click({ timeout: 5000 })
+        record("Onboarding dismissed with Get started")
+    } catch (error) {
+        await mainWindow.keyboard.press("Escape").catch(() => {})
+        record(`Onboarding dismiss fallback: ${error.message}`)
+    }
+    await delay(1000)
+
     async function testScripture(reference, expected, filename) {
         try {
             await mainWindow.locator("#scripture").click({ timeout: 5000 })
