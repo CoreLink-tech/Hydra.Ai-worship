@@ -11,11 +11,7 @@ const record = (line) => {
     fs.writeFileSync("screenshots/app.log", log.join("\n"))
 }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-const watchdog = setTimeout(() => {
-    record("Watchdog expired; exiting")
-    process.exit(0)
-}, 120000)
+const watchdog = setTimeout(() => { record("Watchdog expired; exiting"); process.exit(0) }, 180000)
 watchdog.unref()
 
 const watch = (page) => {
@@ -23,8 +19,6 @@ const watch = (page) => {
     page.on("console", (message) => record(`[page:${message.type()}] ${message.text()}`))
     page.on("pageerror", (error) => record(`[pageerror] ${error.stack || error.message}`))
     page.on("crash", () => record(`[page crash] ${page.url()}`))
-    page.on("domcontentloaded", () => record(`[domcontentloaded] ${page.url()}`))
-    page.on("load", () => record(`[load] ${page.url()}`))
 }
 
 record(`Launching ${executablePath}`)
@@ -36,39 +30,45 @@ app.on("window", watch)
 for (const page of app.windows()) watch(page)
 
 await delay(15000)
-
-const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((window) => ({
-    id: window.id,
-    title: window.getTitle(),
-    url: window.webContents.getURL(),
-    visible: window.isVisible(),
-    loading: window.webContents.isLoading(),
-    crashed: window.webContents.isCrashed(),
-    destroyed: window.isDestroyed()
-}))).catch((error) => ({ error: String(error) }))
+const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((window) => ({ id: window.id, title: window.getTitle(), url: window.webContents.getURL(), visible: window.isVisible(), loading: window.webContents.isLoading(), crashed: window.webContents.isCrashed(), destroyed: window.isDestroyed() }))).catch((error) => ({ error: String(error) }))
 record(`electron windows=${JSON.stringify(windows, null, 2)}`)
 
 let mainWindow = app.windows().find((window) => window.url().includes("index.html"))
-for (let i = 0; i < 60 && !mainWindow; i++) {
-    await delay(500)
-    mainWindow = app.windows().find((window) => window.url().includes("index.html"))
-}
-
+for (let i = 0; i < 60 && !mainWindow; i++) { await delay(500); mainWindow = app.windows().find((window) => window.url().includes("index.html")) }
 record(`main window found=${Boolean(mainWindow)}`)
+
 if (mainWindow) {
     record(`main url=${mainWindow.url()} title=${await mainWindow.title()}`)
-    const state = await mainWindow.evaluate(() => ({
-        readyState: document.readyState,
-        body: document.body?.innerText?.slice(0, 3000),
-        hasApi: Boolean(window.api),
-        html: document.documentElement?.outerHTML?.slice(0, 8000)
-    })).catch((error) => ({ error: String(error) }))
+    const state = await mainWindow.evaluate(() => ({ readyState: document.readyState, body: document.body?.innerText?.slice(0, 3000), hasApi: Boolean(window.api) })).catch((error) => ({ error: String(error) }))
     record(`page state=${JSON.stringify(state, null, 2)}`)
+
+    async function testScripture(reference, expected, filename) {
+        try {
+            await mainWindow.locator("#scripture").click({ timeout: 5000 })
+            await delay(500)
+            await mainWindow.keyboard.press("Control+f")
+            const search = mainWindow.locator("input.drawer_search")
+            await search.fill(reference)
+            await delay(1800)
+            const text = await mainWindow.locator("body").innerText()
+            const found = text.includes(expected)
+            record(`SCRIPTURE ${reference}: expected=${expected} found=${found}`)
+            await mainWindow.screenshot({ path: `screenshots/scripture-${filename}.png`, timeout: 7000 })
+            await search.fill("")
+            await delay(300)
+        } catch (error) {
+            record(`SCRIPTURE ${reference}: FAILED ${error.message}`)
+        }
+    }
+
+    await testScripture("Genesis 10 1", "Genesis 10:1", "genesis-10-1")
+    await testScripture("Romans 8 1", "Romans 8:1", "romans-8-1")
+    await testScripture("John 3 16", "John 3:16", "john-3-16")
+    await testScripture("1 John 1 9", "1 John 1:9", "1-john-1-9")
 }
 
 for (const [index, window] of app.windows().entries()) {
-    await window.screenshot({ path: `screenshots/window-${index}.png`, timeout: 5000 })
-        .catch((error) => record(`screenshot ${index} failed: ${error.message}`))
+    await window.screenshot({ path: `screenshots/window-${index}.png`, timeout: 5000 }).catch((error) => record(`screenshot ${index} failed: ${error.message}`))
     record(`screenshot ${index} attempted`)
 }
 
