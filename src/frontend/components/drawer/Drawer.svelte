@@ -111,8 +111,6 @@
     const removeWhitespace = (v: string) => v.trim().replace(/\s+/g, " ")
     $: searchValue = removeWhitespace(searchValue) + (searchValue.endsWith(" ") ? " " : "")
 
-    // Enter validates directly against the resolved reference. It must not depend on a
-    // local flag that every keystroke resets.
     function search() {
         scriptureStepped.set(false)
         if (storeHeight === null && $drawer.height > minHeight) return
@@ -182,7 +180,7 @@
             playScripture().then(() => {
                 const isLive = Object.values(get(outputs)).some((output: any) => output?.out?.slide?.id)
                 console.info("Hydra Enter: outputs after playScripture", { isLive })
-                if (!isLive) newToast({ message: "Verse not sent. Connect the projector in Extend mode and try again." })
+                if (!isLive) newToast({ message: "Verse not sent. Watch the projector and try again." })
                 ;(document.activeElement as any)?.blur()
             })
         }
@@ -212,21 +210,13 @@
             {/each}
         </span>
 
-        <input bind:this={searchElem} class:hidden={!searchActive && !searchValue.length} class="search edit drawer_search" type="text" placeholder={translateText("main.search...", $dictionary)} bind:value={searchValue} on:input={search} on:keydown={searchKeydown} use:selectTextOnFocus />
-        {#if !searchActive && !searchValue.length}
+        <input bind:this={searchElem} class:hidden={!searchActive && !searchValue.length && $activeDrawerTab !== "scripture"} class="search edit drawer_search" type="text" placeholder={$activeDrawerTab === "scripture" ? "Type a verse, e.g. John 3:16" : translateText("main.search...", $dictionary)} bind:value={searchValue} on:input={search} on:keydown={searchKeydown} use:selectTextOnFocus />
+        {#if !searchActive && !searchValue.length && $activeDrawerTab !== "scripture"}
             <Button class="search" style="border-bottom: 2px solid var(--secondary);" on:click={() => (searchActive = true)} title={translateText("tabs.search_tip [Ctrl+F]")} bold={false}>
                 <Icon id="search" size={1.4} white right={!$labelsDisabled && !$focusMode} />
                 {#if !$labelsDisabled && !$focusMode}<p style="opacity: 0.8;font-size: 1.1em;"><T id="main.search" /></p>{/if}
             </Button>
-        {:else}
-            {#if $activeDrawerTab === "scripture"}
-                <div class="clearSearch autocomplete"><Icon id="autofill" white /></div>
-                <div class="clearSearch options" on:mousedown|stopPropagation on:mouseup|stopPropagation>
-                    <Button style="height: 100%;" title={translateText("edit.options")} on:click={() => activePopup.set("drawer_search_options")}>
-                        <Icon id="options" white={!$scriptureSettings.enterSwapped} />
-                    </Button>
-                </div>
-            {/if}
+        {:else if $activeDrawerTab !== "scripture"}
             <div class="clearSearch">
                 <Button style="height: 100%;" title={translateText("clear.search")} on:click={() => { searchValue = ""; searchElem?.focus() }}>
                     <Icon id="clear" white />
@@ -251,8 +241,6 @@
     .search:active, .search:focus { outline: 2px solid var(--secondary); outline-offset: -2px; }
     .search::placeholder { color: inherit; opacity: 0.4; }
     .clearSearch { position: absolute; right: 0; height: calc(100% - 4px); z-index: 1; }
-    .clearSearch.options { right: 40px; }
-    .clearSearch.autocomplete { right: 90px; display: flex; align-items: center; opacity: 0.2; pointer-events: none; }
     .hidden { display: none; }
     .content { display: flex; height: calc(100% - 40px); justify-content: space-between; }
     .right { display: contents; }
