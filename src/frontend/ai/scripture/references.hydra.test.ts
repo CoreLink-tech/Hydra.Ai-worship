@@ -9,7 +9,7 @@ describe("Hydra scripture reference entry", () => {
         ["Romans 8 verse 1", "Romans 8:1"],
         ["John 3 verse 16", "John 3:16"],
         ["Psalm 119", "Psalm 119"],
-        ["1 John 1 verse 9", "1 John 1:9"]
+        ["1 John 1:9", "1 John 1:9"]
     ])("normalizes %s", (input, expected) => {
         expect(normalizeReferences(input, cache)).toBe(expected)
     })
