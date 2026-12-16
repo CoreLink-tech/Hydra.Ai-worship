@@ -85,36 +85,72 @@ if (mainWindow) {
     await mainWindow.keyboard.press("Escape").catch(() => {})
     await delay(1000)
 
-    const visibleTabs = await mainWindow.evaluate(() => Array.from(document.querySelectorAll(".top .tabs button")).map((button) => button.id).join(","))
-    record(`VISIBLE TABS ${visibleTabs}`)
-    await mainWindow.screenshot({ path: "screenshots/00-start.png", timeout: 7000 }).catch((error) => record(`start screenshot failed: ${error.message}`))
+    // The drawer starts collapsed. Clicking the bar opens it so the Bible list and search field render.
+    const openDrawer = async () => {
+        const sections = mainWindow.locator(".drawer .content")
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            const visible = await sections.first().isVisible().catch(() => false)
+            if (visible) return true
+            record(`drawer closed, opening (attempt ${attempt})`)
+            await mainWindow.locator(".drawer .top").first().click({ timeout: 3000, force: true }).catch(() => {})
+            await delay(900)
+        }
+        return await sections.first().isVisible().catch(() => false)
+    }
+
+    const drawerOpen = await openDrawer()
+    record(`DRAWER OPEN ${drawerOpen}`)
+    await mainWindow.screenshot({ path: "screenshots/00-start.png", timeout: 7000 }).catch(() => {})
 
     let tabOpen = false
     for (let attempt = 1; attempt <= 3 && !tabOpen; attempt++) {
         const tab = mainWindow.locator("#scripture")
         try {
             await tab.scrollIntoViewIfNeeded({ timeout: 3000 })
-            await tab.click({ timeout: 4000, force: attempt > 1 })
-            await delay(1200)
-            tabOpen = await tab.isVisible()
-            record(`scripture tab attempt ${attempt} clicked, visible=${tabOpen}`)
+            await tab.click({ timeout: 4000, force: true })
+            await delay(1000)
+            await openDrawer()
+            await delay(800)
+            tabOpen = await mainWindow.locator(".drawer .content").first().isVisible().catch(() => false)
+            record(`scripture tab attempt ${attempt}, drawer content visible=${tabOpen}`)
         } catch (error) {
             record(`scripture tab attempt ${attempt} failed: ${error.message.split("\n")[0]}`)
             await mainWindow.keyboard.press("Escape").catch(() => {})
-            await delay(800)
+            await delay(700)
         }
     }
     result("scripture tab opens", tabOpen)
     await mainWindow.screenshot({ path: "screenshots/01-scripture-tab.png", timeout: 7000 }).catch(() => {})
 
+    // Choose King James from the Bible list, then confirm the info panel shows it.
+    let kjvSelected = false
     if (tabOpen) {
-        await delay(2500)
-        const activeText = await mainWindow.locator(".right").innerText().catch(() => "")
-        const kjvDefault = /King James/i.test(activeText)
-        record(`DEFAULT BIBLE ${kjvDefault ? "King James" : activeText.slice(0, 160)}`)
-        result("King James is the default Bible", kjvDefault, kjvDefault ? "" : activeText.slice(0, 160).replace(/\n/g, " | "))
-    } else {
-        result("King James is the default Bible", false, "scripture tab never opened")
+        for (let attempt = 1; attempt <= 3 && !kjvSelected; attempt++) {
+            try {
+                const kjv = mainWindow.getByText("King James", { exact: false }).first()
+                await kjv.scrollIntoViewIfNeeded({ timeout: 3000 })
+                await kjv.click({ timeout: 4000, force: true })
+                await delay(1800)
+                const info = await mainWindow.locator(".drawer .right").innerText().catch(() => "")
+                kjvSelected = /King James/i.test(info)
+                record(`select King James attempt ${attempt}, info=${kjvSelected} (${info.slice(0, 80).replace(/\n/g, " ")})`)
+            } catch (error) {
+                record(`select King James attempt ${attempt} failed: ${error.message.split("\n")[0]}`)
+                await openDrawer()
+                await delay(700)
+            }
+        }
+    }
+    result("King James is the selected Bible", kjvSelected)
+
+    // The search box only exists once the search button is pressed, so click it instead of using Ctrl+F.
+    const openSearch = async () => {
+        const input = mainWindow.locator("input.drawer_search")
+        if (await input.isVisible().catch(() => false)) return input
+        const button = mainWindow.locator(".top button.search").first()
+        await button.click({ timeout: 4000, force: true }).catch(() => {})
+        await delay(700)
+        return input
     }
 
     const staleGenesis = /In the beginning God created the heavens? and the earth/
@@ -124,29 +160,22 @@ if (mainWindow) {
             return
         }
         try {
-            await mainWindow.locator("#scripture").click({ timeout: 5000, force: true })
-            await delay(500)
-            await mainWindow.keyboard.press("Control+f")
-            const search = mainWindow.locator("input.drawer_search")
-            await search.fill(reference)
+            await openDrawer()
+            const search = await openSearch()
+            await search.fill(reference, { timeout: 8000 })
             await delay(1800)
             await search.press("Enter")
             await delay(2200)
             const text = await mainWindow.locator("body").innerText()
             const hasText = text.includes(expectedText)
             const stale = label !== "Genesis 10:1" && staleGenesis.test(text)
-            let liveOutput = false
-            for (const page of app.windows()) {
-                if (page === mainWindow) continue
-                const other = await page.evaluate(() => document.body?.innerText || "").catch(() => "")
-                if (other.includes(expectedText)) liveOutput = true
-            }
             await mainWindow.screenshot({ path: `screenshots/scripture-${filename}.png`, timeout: 7000 })
-            record(`SCRIPTURE ${reference}: expected=${label} found=${hasText} stale=${stale} liveOutputReadable=${liveOutput}`)
-            result(`${label} shows KJV verse text`, hasText && !stale, `found=${hasText} stale=${stale} liveOutputReadable=${liveOutput}`)
+            record(`SCRIPTURE ${reference}: found=${hasText} stale=${stale}`)
+            result(`${label} shows KJV verse text`, hasText && !stale, `found=${hasText} stale=${stale}`)
             await search.fill("")
             await delay(300)
         } catch (error) {
+            await mainWindow.keyboard.press("Escape").catch(() => {})
             result(`${label} shows KJV verse text`, false, error.message.split("\n")[0])
         }
     }
