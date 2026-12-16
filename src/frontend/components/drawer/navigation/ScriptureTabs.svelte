@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from "svelte"
     import { activePopup, activeScripture, drawerTabsData, labelsDisabled, openScripture, scriptures } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import { keysToID } from "../../helpers/array"
@@ -18,6 +19,25 @@
     $: apiBibles = scripturesList.filter((a) => a.api)
     $: localBibles = scripturesList.filter((a) => !a.collection && !a.api)
     $: favoritesList = scripturesList.filter((a) => a.favorite)
+
+    // Hydra: open the Scripture drawer in King James by default.
+    // Applied once per launch so the operator can still pick another Bible afterwards.
+    let kjvDefaultApplied = false
+    function applyKingJamesDefault() {
+        if (kjvDefaultApplied) return
+        const entry = Object.entries($scriptures).find(([, bible]: [string, any]) => /king james/i.test(bible?.customName || bible?.name || ""))
+        if (!entry) return
+        kjvDefaultApplied = true
+        const [id] = entry
+        if ($drawerTabsData.scripture?.activeSubTab === id) return
+        drawerTabsData.update((a) => {
+            if (!a.scripture) a.scripture = { enabled: true, activeSubTab: null }
+            a.scripture.activeSubTab = id
+            return a
+        })
+    }
+    $: if (Object.keys($scriptures).length) applyKingJamesDefault()
+    onMount(applyKingJamesDefault)
 
     let sections: any[] = []
     $: sections = [...(favoritesList.length ? [[{ id: "TITLE", label: "category.favourites" }, ...convertToButton(favoritesList)]] : []), [{ id: "TITLE", label: "scripture.collections" }, ...convertToButton(collections)], [{ id: "TITLE", label: "scripture.bibles_section" }, ...convertToButton(localBibles), ...(localBibles.length && apiBibles.length ? [{ id: "SEPARATOR", label: "API" }] : []), ...convertToButton(apiBibles)]]
