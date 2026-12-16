@@ -1,18 +1,26 @@
-# 2026-12-16: Capture startup and a follow-up 60 seconds later.
+# 2026-12-16: Playwright diagnostics for the installed app.
 name: Hydra Installer Screenshots
 on:
   workflow_dispatch:
   push:
     branches: [hydra-worship]
-    paths: ['.github/workflows/hydra-screenshots.yml']
+    paths:
+      - '.github/workflows/hydra-screenshots.yml'
+      - 'scripts/hydra/capture-installed.mjs'
 permissions:
   contents: read
 jobs:
   capture:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Install published prerelease and capture startup
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install published prerelease
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -24,34 +32,12 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "Installer exit: $($install.ExitCode)" }
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Hydra.AI Worship.exe' | Select-Object -First 1
           if (-not $exe) { throw 'Installed app not found' }
-          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          New-Item screenshots -ItemType Directory -Force | Out-Null
-          function Save-Screenshot($name) {
-            $app.Refresh()
-            if ($app.HasExited) { throw "App exited: $($app.ExitCode)" }
-            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
-            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            try {
-              $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-              $bitmap.Save((Join-Path $PWD "screenshots/$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-            } finally {
-              $graphics.Dispose()
-              $bitmap.Dispose()
-            }
-          }
-          $app = Start-Process $exe.FullName -PassThru
-          try {
-            Start-Sleep -Seconds 8
-            Save-Screenshot 'startup'
-            Start-Sleep -Seconds 60
-            Save-Screenshot 'follow-up-60s-later'
-          } finally {
-            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
-          }
+          "APP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Capture app windows and console
+        run: node scripts/hydra/capture-installed.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hydra-installer-screenshots
-          path: screenshots/*.png
+          path: screenshots/*
           if-no-files-found: error
