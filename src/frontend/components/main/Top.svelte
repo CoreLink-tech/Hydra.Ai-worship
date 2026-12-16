@@ -93,19 +93,11 @@
 {/if}
 
 <div class="top" class:drag={!isWindows}>
-    <!-- {#if !isWindows}
-    <div class="dragZone" />
-    {/if} -->
     <span style="width: var(--navigation-width);">
         {#if !$saved && $os.platform !== "win32"}
             <div class="unsaved" />
         {/if}
-        <!-- logo -->
-        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;">FreeShow</h1>
-        <!-- <div class="logo">
-            <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
-            <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
-        </div> -->
+        <h1 style="align-self: center;width: 100%;padding: 0px 8px;text-align: center;font-size: 1.45em;white-space: nowrap;">Hydra.AI Worship</h1>
     </span>
     <span>
         <TopButton id="show" />
@@ -118,23 +110,6 @@
             <TopButton id="settings" hideLabel />
         {/if}
 
-        <!-- <MaterialButton id="output_window_button" class="context #output display {$outputDisplay ? 'on' : 'off'}" title="menu.{$outputDisplay ? (confirm ? 'again_confirm' : '_title_display_stop') : '_title_display'} [Ctrl+O]" style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} disabled={(!$outputDisplay && !physicalOutputWindows.length) || disableClick} red={$outputDisplay}>
-            {#if $outputDisplay}
-                {#if confirm}
-                    <Icon id="close" size={1.6} white />
-                {:else}
-                    <Icon id="cancelDisplay" size={1.6} white />
-                {/if}
-            {:else}
-                <Icon id="outputs" size={1.6} white />
-            {/if}
-
-            {#if $outputDisplay && confirm}
-                <div class="click_again" transition:slide>
-                    <T id="menu.again_confirm" />
-                </div>
-            {/if}
-        </MaterialButton> -->
         <Button id="output_window_button" title={translateText(`menu.${$outputDisplay ? (confirm ? "again_confirm" : "_title_display_stop") : "_title_display"} [Ctrl+O]`, $dictionary)} style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} class="context #output display {$outputDisplay ? 'on' : 'off'}" red={$outputDisplay} disabled={noPhysicalOutputWindows}>
             {#if $outputDisplay}
                 {#if confirm}
@@ -159,134 +134,16 @@
 </div>
 
 <style>
-    .top {
-        position: relative;
-        display: flex;
-        justify-content: space-between;
-        z-index: 30;
-        min-height: 40px;
-        height: 40px;
-
-        box-shadow: 0 0 4px rgb(0 0 0 / 0.4);
-
-        /* disabled because it's causing unexpected behaviour in Windows 11 */
-        /* -webkit-app-region: drag; */
-    }
-    .top span {
-        display: flex;
-    }
-
-    .top.drag {
-        -webkit-app-region: drag;
-    }
-
-    .top.drag :global(button) {
-        -webkit-app-region: no-drag;
-    }
-
-    /* .dragZone {
-        position: absolute;
-
-        display: flex;
-        justify-content: space-between;
-        background-color: var(--primary-darker);
-        width: 100%;
-        height: 3px;
-
-        z-index: 2;
-        -webkit-app-region: drag;
-    } */
-
-    div :global(button.display) {
-        display: flex;
-        justify-content: center;
-        min-width: 60px;
-    }
-
-    .unsaved {
-        position: absolute;
-        left: 0;
-        height: 100%;
-        width: 5px;
-        background-color: var(--red);
-    }
-
-    /* .logo {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0px 10px;
-        width: 100%;
-        gap: 10px;
-    } */
-
-    @media screen and (max-width: 580px) {
-        .top span:first-child {
-            display: none;
-        }
-    }
-
-    .click_again {
-        position: absolute;
-        bottom: 0;
-        inset-inline-end: 0;
-        transform: translateY(100%);
-
-        font-size: 1.1em;
-        padding: 4px 10px;
-        font-weight: normal;
-        background-color: var(--primary-darker);
-        color: var(--text);
-
-        border: 2px solid var(--secondary);
-        border-top: none;
-        border-inline-end: none;
-    }
-
-    /* USERS */
-
-    .users {
-        position: absolute;
-        top: 0;
-        left: 0;
-        height: calc(40px - 4px);
-
-        display: flex;
-        align-items: center;
-        /* gap: 2px; */
-        margin: 2px 0;
-        padding: 0 5px;
-
-        background-color: var(--primary-darker);
-        border: 1px solid var(--primary-lighter);
-        border-left: none;
-        border-top-right-radius: 5px;
-        border-bottom-right-radius: 5px;
-
-        z-index: 31;
-    }
-
-    .user {
-        width: 22px;
-        min-width: 22px;
-        height: 22px;
-
-        background-color: var(--secondary);
-        color: var(--textInvert);
-        border: 1px solid var(--primary-lighter);
-        border-radius: 50%;
-
-        font-size: 0.8em;
-        font-weight: bold;
-
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .user:hover {
-        filter: brightness(0.9);
-    }
-    .user.isSameArea {
-        box-shadow: 0 0 0 2px var(--secondary);
-    }
+    .top { position: relative; display: flex; justify-content: space-between; z-index: 30; min-height: 40px; height: 40px; box-shadow: 0 0 4px rgb(0 0 0 / 0.4); }
+    .top span { display: flex; }
+    .top.drag { -webkit-app-region: drag; }
+    .top.drag :global(button) { -webkit-app-region: no-drag; }
+    div :global(button.display) { display: flex; justify-content: center; min-width: 60px; }
+    .unsaved { position: absolute; left: 0; height: 100%; width: 5px; background-color: var(--red); }
+    @media screen and (max-width: 580px) { .top span:first-child { display: none; } }
+    .click_again { position: absolute; bottom: 0; inset-inline-end: 0; transform: translateY(100%); font-size: 1.1em; padding: 4px 10px; font-weight: normal; background-color: var(--primary-darker); color: var(--text); border: 2px solid var(--secondary); border-top: none; border-inline-end: none; }
+    .users { position: absolute; top: 0; left: 0; height: calc(40px - 4px); display: flex; align-items: center; margin: 2px 0; padding: 0 5px; background-color: var(--primary-darker); border: 1px solid var(--primary-lighter); border-left: none; border-top-right-radius: 5px; border-bottom-right-radius: 5px; z-index: 31; }
+    .user { width: 22px; min-width: 22px; height: 22px; background-color: var(--secondary); color: var(--textInvert); border: 1px solid var(--primary-lighter); border-radius: 50%; font-size: 0.8em; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+    .user:hover { filter: brightness(0.9); }
+    .user.isSameArea { box-shadow: 0 0 0 2px var(--secondary); }
 </style>

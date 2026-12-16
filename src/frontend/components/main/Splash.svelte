@@ -10,32 +10,25 @@
     import { getVOTD } from "./votd"
 
     function createProject() {
-        // if opened project is empty go to project list (to reduce confusion)
         if ($projects[$activeProject || ""]?.shows?.length === 0) {
             activeProject.set(null)
             projectView.set(true)
         }
-
         history({ id: "UPDATE", location: { page: "show", id: "project" } })
-
         showRecentlyUsedProjects.set(false)
     }
 
     let links: string[] = []
     function extractLinksAndCleanText(text: string) {
         links = []
-
-        // extract and remove links from <a> tags
         const textWithoutATags = text.replace(/<a\s[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>.*?<\/a>/gi, (_match, url) => {
             links.push(url)
             return ""
         })
-        // extract and remove raw links from plain text
         const finalText = textWithoutATags.replace(/https?:\/\/[^\s<>"']+/gi, (url) => {
             links.push(url)
             return ""
         })
-
         return finalText.replaceAll("\n", "<br>").replace(/\s+/g, " ").trim()
     }
 
@@ -47,7 +40,7 @@
 </script>
 
 <Center class="context #splash">
-    <h1>FreeShow</h1>
+    <h1>Hydra.AI Worship</h1>
     <p style="opacity: 0.7;">v{$version}</p>
     {#if $special.splashText}
         <p style="padding-top: 30px">
@@ -62,7 +55,6 @@
             </span>
         </p>
     {:else if Object.keys($shows).length < 20}
-        <!-- shows up for new users (can be found in "About" menu) -->
         <p style="padding-top: 30px">
             <Link url="https://freeshow.app/docs">
                 <T id="main.docs" />
@@ -84,66 +76,23 @@
         <MaterialButton icon="project" title="tooltip.project" on:click={createProject}>
             <T id="new.project" />
         </MaterialButton>
-        <MaterialButton
-            icon="add"
-            title="tooltip.show"
-            on:click={(e) => {
-                if (e.detail.ctrl) {
-                    history({ id: "UPDATE", newData: { remember: { project: $activeProject } }, location: { page: "show", id: "show" } })
-                } else activePopup.set("show")
-            }}
-        >
+        <MaterialButton icon="add" title="tooltip.show" on:click={(e) => {
+            if (e.detail.ctrl) history({ id: "UPDATE", newData: { remember: { project: $activeProject } }, location: { page: "show", id: "show" } })
+            else activePopup.set("show")
+        }}>
             <T id="new.show" />
         </MaterialButton>
     </span>
 </Center>
 
 <style>
-    h1 {
-        font-size: 4em;
-        overflow: initial;
-    }
-
-    p {
-        overflow: initial;
-    }
-
-    .buttons {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    .buttons :global(button) {
-        justify-content: start;
-        padding: 8px 12px;
-    }
-
-    .votd {
-        padding: 0 10px;
-        max-width: 580px;
-        white-space: normal;
-        text-align: left;
-        font-style: italic;
-        font-size: 0.9em;
-    }
-    .votd :global(a) {
-        text-decoration: none;
-    }
-
-    @media screen and (max-height: 500px) {
-        h1 {
-            font-size: 3em;
-        }
-    }
-    @media screen and (max-height: 400px) {
-        h1 {
-            font-size: 2em;
-        }
-    }
-    @media screen and (max-width: 800px) {
-        h1 {
-            font-size: 2em;
-        }
-    }
+    h1 { font-size: 3.4em; overflow: initial; }
+    p { overflow: initial; }
+    .buttons { display: flex; flex-direction: column; gap: 5px; }
+    .buttons :global(button) { justify-content: start; padding: 8px 12px; }
+    .votd { padding: 0 10px; max-width: 580px; white-space: normal; text-align: left; font-style: italic; font-size: 0.9em; }
+    .votd :global(a) { text-decoration: none; }
+    @media screen and (max-height: 500px) { h1 { font-size: 2.6em; } }
+    @media screen and (max-height: 400px) { h1 { font-size: 2em; } }
+    @media screen and (max-width: 800px) { h1 { font-size: 2em; } }
 </style>
