@@ -5,6 +5,7 @@
     import Navigation from "./components/edit/Navigation.svelte"
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
     import ChatWidget from "./components/chat/ChatWidget.svelte"
+    import HydraLivePanel from "./components/main/HydraLivePanel.svelte"
     import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
     import Tipbar from "./components/main/Tipbar.svelte"
     import Top from "./components/main/Top.svelte"
@@ -16,6 +17,7 @@
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
+    import { hydraSimpleMode } from "./hydraStore"
     import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
@@ -76,6 +78,9 @@
 
         <Resizeable id="rightPanel" let:width side="right">
             <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
+                {#if $hydraSimpleMode}
+                    <HydraLivePanel />
+                {/if}
                 <Preview />
                 {#if page === "show"}
                     {#if $activeShow && ($activeShow.type === "show" || $activeShow.type === undefined) && !$focusMode}

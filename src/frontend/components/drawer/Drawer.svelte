@@ -1,8 +1,10 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
+    import { get } from "svelte/store"
     import type { DrawerTabIds } from "../../../types/Tabs"
-    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeScripture, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, scriptureSettings, selected, showsCache } from "../../stores"
+    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeScripture, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, outputs, previousShow, projects, quickTextCache, scriptureSettings, selected, showsCache } from "../../stores"
     import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH, MENU_BAR_HEIGHT } from "../../utils/common"
+    import { newToast } from "../../utils/common"
     import { startResizing, stopResizing } from "../../utils/cursor"
     import { searchMatchesReference } from "../../utils/hydraScriptureEnter"
     import { scriptureStepped } from "../../utils/hydraScriptureState"
@@ -175,8 +177,11 @@
             e.stopPropagation()
             // Never show a verse that was not typed or stepped to. Do nothing instead.
             if (!searchMatchesReference(searchValue, $activeScripture?.reference as any, scriptureResolved, $scriptureStepped)) return
-            playScripture()
-            ;(document.activeElement as any)?.blur()
+            playScripture().then(() => {
+                const isLive = Object.values(get(outputs)).some((output: any) => output?.out?.slide?.id)
+                if (!isLive) newToast({ message: "Verse not sent. Connect the projector in Extend mode and try again." })
+                ;(document.activeElement as any)?.blur()
+            })
         }
     }
 
