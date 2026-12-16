@@ -44,7 +44,7 @@ jobs:
             - run: npm run test:unit
             - run: npm run build
             - run: npx electron-builder --config config/building/electron-builder.yaml --win nsis --x64 --publish never
-            - name: Smoke test installed app
+            - name: Install and smoke test app
               shell: pwsh
               run: |
                   $installer = Get-ChildItem dist -Filter 'HydraAIWorship-Setup-*.exe' | Select-Object -First 1
@@ -58,6 +58,19 @@ jobs:
                   Start-Sleep -Seconds 15
                   if ($process.HasExited) { throw "Application exited during smoke test with code $($process.ExitCode)" }
                   Stop-Process -Id $process.Id -Force
+                  "APP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            - name: Capture installed app screenshots and log
+              run: node scripts/hydra/capture-installed.mjs
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: hydra-release-screenshots
+                  path: screenshots/*
+                  if-no-files-found: warn
+            - name: Uninstall test copy
+              if: always()
+              shell: pwsh
+              run: |
                   $uninstaller = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Uninstall*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
                   if ($uninstaller) { Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait }
             - name: Create or update prerelease
