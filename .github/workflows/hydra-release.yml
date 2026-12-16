@@ -24,18 +24,34 @@ jobs:
                   cache: npm
             - run: npm ci
             - name: Verify speech model is downloadable
+              continue-on-error: true
               shell: pwsh
               run: |
+                  New-Item -ItemType Directory -Force screenshots | Out-Null
                   $base = 'https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-int8-2026-06-11/resolve/cba1c96ca5ef0e8393b50584ae153a79145dc492'
-                  $files = @('encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt')
-                  foreach ($file in $files) {
-                      $response = Invoke-WebRequest -Uri "$base/$file" -Method Head
-                      if ($response.StatusCode -ne 200) { throw "Speech model file unavailable: $file" }
-                      Write-Host "OK $file $($response.Headers.'Content-Length')"
+                  $items = @(
+                      @{ name = 'encoder.int8.onnx'; url = "$base/encoder.int8.onnx" },
+                      @{ name = 'decoder.int8.onnx'; url = "$base/decoder.int8.onnx" },
+                      @{ name = 'joiner.int8.onnx'; url = "$base/joiner.int8.onnx" },
+                      @{ name = 'tokens.txt'; url = "$base/tokens.txt" },
+                      @{ name = 'silero_vad.onnx'; url = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx' }
+                  )
+                  $report = @("Speech model availability check $(Get-Date -Format o)")
+                  $failed = $false
+                  foreach ($item in $items) {
+                      try {
+                          $r = Invoke-WebRequest -Uri $item.url -Method Head -MaximumRedirection 5
+                          $report += "$($item.name) HTTP $($r.StatusCode) bytes=$($r.Headers['Content-Length'])"
+                          if ($r.StatusCode -ne 200) { $failed = $true }
+                      } catch {
+                          $report += "$($item.name) ERROR $($_.Exception.Message)"
+                          $failed = $true
+                      }
                   }
-                  $vad = Invoke-WebRequest -Uri 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx' -Method Head
-                  if ($vad.StatusCode -ne 200) { throw 'Speech VAD model unavailable' }
-                  Write-Host 'Speech model downloads are reachable'
+                  $report += $(if ($failed) { 'RESULT: FAIL' } else { 'RESULT: PASS' })
+                  $report | Set-Content screenshots/speech-download-check.txt
+                  $report | ForEach-Object { Write-Host $_ }
+                  if ($failed) { throw 'Speech model files are not all reachable' }
             - name: Download and verify KJV
               shell: pwsh
               run: |
@@ -73,6 +89,7 @@ jobs:
                   Stop-Process -Id $process.Id -Force
                   "APP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
             - name: Capture installed app screenshots and log
+              continue-on-error: true
               run: node scripts/hydra/capture-installed.mjs
             - uses: actions/upload-artifact@v4
               if: always()

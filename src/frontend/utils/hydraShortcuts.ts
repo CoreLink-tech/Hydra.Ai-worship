@@ -3,6 +3,7 @@ import { toggleOutputs } from "../components/helpers/output"
 import { hydraBlanked } from "../hydraStore"
 import { activeDrawerTab, activeScripture, openScripture } from "../stores"
 import { nextBlankState } from "./hydraBlank"
+import { scriptureStepped } from "./hydraScriptureState"
 
 export function hydraKeydown(event: KeyboardEvent): boolean {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -16,6 +17,7 @@ export function hydraKeydown(event: KeyboardEvent): boolean {
         const currentVerse = Number(String(reference.verses?.[0]?.[0] ?? 1).split("_")[0]) || 1
         const step = event.key === "ArrowDown" ? 1 : -1
         event.preventDefault()
+        scriptureStepped.set(true)
         openScripture.set({ book: Number(reference.book), chapter: reference.chapters[reference.chapters.length - 1], verses: [[Math.max(1, currentVerse + step)]], play: false })
         return true
     }

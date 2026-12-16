@@ -4,6 +4,8 @@
     import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeScripture, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, scriptureSettings, selected, showsCache } from "../../stores"
     import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH, MENU_BAR_HEIGHT } from "../../utils/common"
     import { startResizing, stopResizing } from "../../utils/cursor"
+    import { searchMatchesReference } from "../../utils/hydraScriptureEnter"
+    import { scriptureStepped } from "../../utils/hydraScriptureState"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { getNormalizedKey, shouldOpenReplace } from "../../utils/shortcuts"
@@ -106,7 +108,16 @@
     $: if ($activeDrawerTab) searchValue = ""
     const removeWhitespace = (v: string) => v.trim().replace(/\s+/g, " ")
     $: searchValue = removeWhitespace(searchValue) + (searchValue.endsWith(" ") ? " " : "")
-    function search() { if (storeHeight === null && $drawer.height > minHeight) return; click(null) }
+
+    // Enter may only display a verse that the search box has actually resolved
+    let scriptureResolved = false
+    $: if ($activeScripture) scriptureResolved = true
+    function search() {
+        scriptureResolved = false
+        scriptureStepped.set(false)
+        if (storeHeight === null && $drawer.height > minHeight) return
+        click(null)
+    }
 
     let firstMatch: null | any = null
     let searchElem: HTMLInputElement | undefined
@@ -160,9 +171,10 @@
     function searchKeydown(e: KeyboardEvent) {
         if (e.key === "Escape") { searchActive = false; searchValue = ""; return }
         if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && $activeDrawerTab === "scripture") {
-            if (!$activeScripture?.reference?.verses?.length) return
             e.preventDefault()
             e.stopPropagation()
+            // Never show a verse that was not typed or stepped to. Do nothing instead.
+            if (!searchMatchesReference(searchValue, $activeScripture?.reference as any, scriptureResolved, $scriptureStepped)) return
             playScripture()
             ;(document.activeElement as any)?.blur()
         }

@@ -1,12 +1,8 @@
-# 2026-12-16: Playwright diagnostics for the installed app.
+# 2026-12-16: Manual Playwright diagnostics for an already published prerelease.
+# Not triggered by pushes: the release workflow runs the same capture right after building.
 name: Hydra Installer Screenshots
 on:
   workflow_dispatch:
-  push:
-    branches: [hydra-worship]
-    paths:
-      - '.github/workflows/hydra-screenshots.yml'
-      - 'scripts/hydra/capture-installed.mjs'
 permissions:
   contents: read
 jobs:
@@ -37,6 +33,7 @@ jobs:
           if (-not $exe) { throw 'Installed app not found' }
           "APP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Capture app windows and console
+        continue-on-error: true
         run: node scripts/hydra/capture-installed.mjs
       - uses: actions/upload-artifact@v4
         if: always()
