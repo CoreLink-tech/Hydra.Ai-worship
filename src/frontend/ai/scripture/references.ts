@@ -13,6 +13,9 @@ export function normalizeReferences(text: string, cacheData: BibleCacheData): st
         normalized = normalized.replace(new RegExp(`\\b${plural}\\b`, "giu"), singular)
     }
 
+    // Hydra: "chapter one and verse one" -> "chapter 1 verse 1" (only after a chapter keyword, so verse ranges are untouched)
+    normalized = normalized.replace(new RegExp(`\\b(${CHAPTER_PATTERN})\\s+(\\d+)\\s*,?\\s*(?:and|then)\\s+(${VERSE_PATTERN})\\b`, "giu"), "$1 $2 $3")
+
     // 3. Inverted structure: "verse 16 of John chapter 3" or "16th verse of John chapter 3" -> "John 3:16"
     const invertedRegex = new RegExp(`\\b(?:(?:${THE_PATTERN})\\s+)?(?:${VERSE_PATTERN})?\\s*(\\d+)\\s+(?:(?:${VERSE_PATTERN})\\s+)?(?:${OF_PATTERN})\\s+([1-3]?\\s*[\\p{L}]+?)(?:\\s+(?:${CHAPTER_PATTERN}))?\\s+(\\d+)\\b`, "giu")
     normalized = normalized.replace(invertedRegex, (_, verse, book, chap) => {

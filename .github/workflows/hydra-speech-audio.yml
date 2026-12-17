@@ -81,6 +81,10 @@ jobs:
                   ffmpeg -hide_banner -loglevel error -y -i test-audio/john316.m4a -ar 16000 -ac 1 -c:a pcm_s16le test-audio/john316.wav
                   ffmpeg -hide_banner -loglevel error -y -i test-audio/genesis11.m4a -ar 16000 -ac 1 -c:a pcm_s16le test-audio/genesis11.wav
 
+            - name: Simulate mixer feed faults
+              shell: pwsh
+              run: node scripts/hydra/make-mixer-variants.mjs test-audio/john316.m4a test-audio/mixer
+
             - name: Download and convert KJV
               shell: pwsh
               run: |

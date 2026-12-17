@@ -3,7 +3,7 @@ import { get } from "svelte/store"
 import { loadJsonBible } from "../../components/drawer/bible/scripture"
 import { scriptures } from "../../stores"
 import { BibleSearchDetector } from "./BibleSearchDetector"
-import { CHAPTER_PATTERN, ORDINAL_PREFIX_PATTERN, VERSE_PATTERN } from "./referenceDictionary"
+import { CHAPTER_PATTERN, ORDINAL_PREFIX_PATTERN, PSALM_NORMALIZATION_MAP, VERSE_PATTERN } from "./referenceDictionary"
 
 export interface BibleCacheData {
     versePool: string[]
@@ -169,12 +169,11 @@ export class BibleCacheManager {
                     }
                 }
 
-                referenceIndex.set(refKey, {
-                    bookName: book.name,
-                    chapterNumber: chapter.number,
-                    startVerseId,
-                    verseCount: chapterVerseCount
-                })
+                const chapterEntry = { bookName: book.name, chapterNumber: chapter.number, startVerseId, verseCount: chapterVerseCount }
+                referenceIndex.set(refKey, chapterEntry)
+                // Hydra: speech turns "Psalms" into "Psalm", so a Bible that names the book "Psalms" also answers to the singular
+                const singular = PSALM_NORMALIZATION_MAP[book.name.toLowerCase()]
+                if (singular) referenceIndex.set(`${singular.toLowerCase()} ${chapter.number}`, chapterEntry)
             }
             await maybeYield()
         }
@@ -226,7 +225,9 @@ export class BibleCacheManager {
             }
         }
 
-        const bookPattern = bookNames.map((b) => b.replace(/\s+/g, "\\s+")).join("|")
+        // Hydra: include the singular "Psalm" for Bibles that name the book "Psalms"; longest names first
+        const patternNames = [...bookNames, ...bookNames.map((b) => PSALM_NORMALIZATION_MAP[b.toLowerCase()]).filter(Boolean)].sort((a, b) => b.length - a.length)
+        const bookPattern = patternNames.map((b) => b.replace(/\s+/g, "\\s+")).join("|")
         const refRegex = new RegExp(`\\b((?:(?:[1-3]|${ORDINAL_PREFIX_PATTERN})\\s+)?(?:${bookPattern}))\\b\\s*(?:${CHAPTER_PATTERN})?\\s*(\\d+)(?:[\\s,:.]+(?:${VERSE_PATTERN})?\\s*(\\d+)(?:\\s*[-–—]\\s*(\\d+))?)?`, "iu")
 
         return {

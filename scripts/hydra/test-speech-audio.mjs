@@ -83,6 +83,60 @@ for (const item of cases) {
     if (!ok) failed = true
 }
 
+// Every way a preacher might say a reference, through the same detector.
+const phrasings = [
+    ["Genesis one verse one", "Genesis 1:1"],
+    ["Genesis chapter one verse one", "Genesis 1:1"],
+    ["Genesis one one", "Genesis 1:1"],
+    ["Genesis chapter one and verse one", "Genesis 1:1"],
+    ["the book of Genesis chapter one verse one", "Genesis 1:1"],
+    ["John three sixteen", "John 3:16"],
+    ["John chapter three verse sixteen", "John 3:16"],
+    ["First John one nine", "1 John 1:9"],
+    ["first John chapter one verse nine", "1 John 1:9"],
+    ["Romans eight one", "Romans 8:1"],
+    ["Psalm twenty three one", "Psalms 23:1"],
+    ["Psalms twenty three verse one", "Psalms 23:1"],
+    ["Psalm one hundred and nineteen verse one hundred and five", "Psalms 119:105"],
+    ["Genesis ten one", "Genesis 10:1"],
+    ["Revelation twenty one four", "Revelation 21:4"],
+    ["Second Corinthians five seventeen", "2 Corinthians 5:17"],
+    ["Proverbs three five", "Proverbs 3:5"]
+]
+let phrasingFails = 0
+for (const [spoken, expected] of phrasings) {
+    const match = await detector.search(spoken, "")
+    const ok = match?.content === expected && match.confidence >= STRICT_CONFIDENCE
+    if (!ok) phrasingFails++
+    lines.push(`phrasing ${ok ? "PASS" : "FAIL"}: "${spoken}" -> ${match ? `${match.content} (${match.confidence})` : "nothing"}`)
+}
+lines.push(`phrasings: ${phrasings.length - phrasingFails}/${phrasings.length} passed`)
+if (phrasingFails) failed = true
+
+// Mixer feed: the John recording through each fault make-mixer-variants.mjs creates.
+// Each is converted to 16 kHz mono as the app's capture does, levelled, transcribed and detected.
+const mixerDir = "test-audio/mixer"
+if (fs.existsSync(mixerDir)) {
+    const { execFileSync, spawnSync } = await import("node:child_process")
+    let mixerFails = 0
+    const files = fs.readdirSync(mixerDir).filter((f) => f.endsWith(".wav") && !f.endsWith(".16k.wav"))
+    for (const file of files) {
+        const input = path.join(mixerDir, file)
+        const mono = input.replace(/\.wav$/, ".16k.wav")
+        execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", mono])
+        const probe = spawnSync("ffmpeg", ["-hide_banner", "-i", mono, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" }).stderr || ""
+        const peak = probe.match(/max_volume: (-?[\d.]+) dB/)?.[1] ?? "?"
+        const mean = probe.match(/mean_volume: (-?[\d.]+) dB/)?.[1] ?? "?"
+        const { text } = transcribe(mono)
+        const match = text ? await detector.search(text, "") : null
+        const ok = match?.content === "John 3:16" && match.confidence >= STRICT_CONFIDENCE
+        if (!ok) mixerFails++
+        lines.push(`mixer ${ok ? "PASS" : "FAIL"} ${file.replace(".wav", "")} (peak ${peak} dB, mean ${mean} dB): "${text || "(empty)"}" -> ${match ? `${match.content} (${match.confidence})` : "nothing"}`)
+    }
+    lines.push(`mixer feed: ${files.length - mixerFails}/${files.length} passed`)
+    if (mixerFails) failed = true
+}
+
 // Preaching with no reference must not trigger a verse by reference.
 const quiet = "and the Lord blessed the people and they went home rejoicing"
 const quietMatch = await detector.search(quiet, "")
