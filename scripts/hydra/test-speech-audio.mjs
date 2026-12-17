@@ -55,8 +55,8 @@ function transcribe(file) {
 }
 
 const cases = [
-    { file: "test-audio/john316.wav", must: ["john", "3", "16"], label: "John 3:16" },
-    { file: "test-audio/genesis11.wav", must: ["genesis", "1"], label: "Genesis 1:1" }
+    { file: "test-audio/john316.wav", must: [["john"], ["3", "three"], ["16", "sixteen"]], label: "John 3:16" },
+    { file: "test-audio/genesis11.wav", must: [["genesis"], ["1", "one"]], label: "Genesis 1:1" }
 ]
 
 const lines = [`Speech audio test ${new Date().toISOString()}`]
@@ -64,7 +64,7 @@ let failed = false
 for (const item of cases) {
     const text = transcribe(item.file)
     const lower = text.toLowerCase()
-    const ok = text.length > 0 && item.must.every((word) => lower.includes(word))
+    const ok = text.length > 0 && item.must.every((options) => options.some((word) => new RegExp(`\\b${word}\\b`).test(lower)))
     lines.push(`${item.label}: ${ok ? "PASS" : "FAIL"}`)
     lines.push(`transcript: ${text || "(empty)"}`)
     if (!ok) failed = true

@@ -67,6 +67,14 @@ jobs:
                       if ($size -lt 10000) { throw "$($f.name) download looks wrong ($size bytes). Is link sharing on?" }
                   }
 
+            - name: Install ffmpeg
+              shell: pwsh
+              run: |
+                  choco install ffmpeg -y --no-progress | Out-Null
+                  $bin = (Get-ChildItem 'C:\ProgramData\chocolatey\bin\ffmpeg.exe').DirectoryName
+                  Add-Content $env:GITHUB_PATH $bin
+                  & "$bin\ffmpeg.exe" -version | Select-Object -First 1
+
             - name: Convert to 16 kHz mono WAV
               shell: pwsh
               run: |
