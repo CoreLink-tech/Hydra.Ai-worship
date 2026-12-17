@@ -124,8 +124,9 @@ if (mainWindow) {
     await mainWindow.screenshot({ path: "screenshots/01-scripture-tab.png", timeout: 7000 }).catch(() => {})
 
     const tabAfter = await coverage("#scripture")
-    const searchAfter = await coverage(".drawer .top button.search")
-    result("nothing covers the Scripture tab or search button", tabAfter === "ok" && searchAfter === "ok", `tab=${tabAfter} search=${searchAfter}`)
+    // hydra.13 keeps the Scripture search box always visible, so check the input itself.
+    const searchAfter = await coverage("input.drawer_search")
+    result("nothing covers the Scripture tab or search box", tabAfter === "ok" && searchAfter === "ok", `tab=${tabAfter} search=${searchAfter}`)
 
     const pageText = await mainWindow.locator("body").innerText().catch(() => "")
     result("local King James is registered and listed", pageText.includes("King James Version (KJV)"), pageText.includes("King James Version (KJV)") ? "" : "label not on screen")
