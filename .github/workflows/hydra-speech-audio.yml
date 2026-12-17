@@ -1,0 +1,84 @@
+name: Hydra Speech Audio Test
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    transcribe:
+        name: Transcribe the two Drive recordings
+        runs-on: windows-2022
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+
+            - name: Download the pinned speech model
+              shell: pwsh
+              run: |
+                  $ProgressPreference = 'SilentlyContinue'
+                  New-Item -ItemType Directory -Force speech-model | Out-Null
+                  $base = 'https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-int8-2026-06-11/resolve/cba1c96ca5ef0e8393b50584ae153a79145dc492'
+                  $items = @(
+                      @{ name = 'encoder.int8.onnx'; bytes = 657601521 },
+                      @{ name = 'decoder.int8.onnx'; bytes = 14978075 },
+                      @{ name = 'joiner.int8.onnx'; bytes = 9504438 },
+                      @{ name = 'tokens.txt'; bytes = 0 }
+                  )
+                  foreach ($item in $items) {
+                      $out = Join-Path speech-model $item.name
+                      Invoke-WebRequest -Uri "$base/$($item.name)" -OutFile $out -MaximumRedirection 5
+                      $size = (Get-Item $out).Length
+                      if ($item.bytes -gt 0 -and $size -ne $item.bytes) { throw "$($item.name) size $size != $($item.bytes)" }
+                      if ($item.bytes -eq 0 -and $size -eq 0) { throw "$($item.name) is empty" }
+                  }
+                  Invoke-WebRequest -Uri 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx' -OutFile speech-model/silero_vad.onnx
+
+            - name: Download the sherpa runtime
+              shell: pwsh
+              run: |
+                  $ProgressPreference = 'SilentlyContinue'
+                  $version = '2.0.1'
+                  New-Item -ItemType Directory -Force sherpa-runtime | Out-Null
+                  foreach ($pkg in @('sherpa-onnx-node', 'sherpa-onnx-win-x64')) {
+                      $tgz = "$pkg-$version.tgz"
+                      Invoke-WebRequest -Uri "https://registry.npmjs.org/$pkg/-/$tgz" -OutFile $tgz
+                      New-Item -ItemType Directory -Force "sherpa-runtime/$pkg" | Out-Null
+                      tar -xzf $tgz -C "sherpa-runtime/$pkg" --strip-components=1
+                  }
+
+            - name: Download both recordings from Drive
+              shell: pwsh
+              run: |
+                  New-Item -ItemType Directory -Force test-audio | Out-Null
+                  $files = @(
+                      @{ id = '1VmZQ6StUkTKq9Wltw3hdRDBbjv8xuPvM'; name = 'john316.m4a' },
+                      @{ id = '18jIa0uzEJHRq_WS3Psz89FJgz0lMda35'; name = 'genesis11.m4a' }
+                  )
+                  foreach ($f in $files) {
+                      $out = Join-Path test-audio $f.name
+                      curl.exe -L --fail --retry 3 "https://drive.google.com/uc?export=download&id=$($f.id)" -o $out
+                      $size = (Get-Item $out).Length
+                      Write-Host "$($f.name) bytes=$size"
+                      if ($size -lt 10000) { throw "$($f.name) download looks wrong ($size bytes). Is link sharing on?" }
+                  }
+
+            - name: Convert to 16 kHz mono WAV
+              shell: pwsh
+              run: |
+                  ffmpeg -hide_banner -loglevel error -y -i test-audio/john316.m4a -ar 16000 -ac 1 -c:a pcm_s16le test-audio/john316.wav
+                  ffmpeg -hide_banner -loglevel error -y -i test-audio/genesis11.m4a -ar 16000 -ac 1 -c:a pcm_s16le test-audio/genesis11.wav
+
+            - name: Transcribe with the app's model
+              run: node scripts/hydra/test-speech-audio.mjs
+
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: speech-audio-results
+                  path: speech-audio-results.txt
+                  if-no-files-found: warn
