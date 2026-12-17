@@ -23,3 +23,9 @@ test-results/
 *.ipr
 *.iws
 .serena
+# Hydra speech test scratch files
+.hydra-tools/
+speech-detector.bundle.mjs
+test-audio/
+speech-model/
+sherpa-runtime/

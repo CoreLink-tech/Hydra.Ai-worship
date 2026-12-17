@@ -81,7 +81,23 @@ jobs:
                   ffmpeg -hide_banner -loglevel error -y -i test-audio/john316.m4a -ar 16000 -ac 1 -c:a pcm_s16le test-audio/john316.wav
                   ffmpeg -hide_banner -loglevel error -y -i test-audio/genesis11.m4a -ar 16000 -ac 1 -c:a pcm_s16le test-audio/genesis11.wav
 
-            - name: Transcribe with the app's model
+            - name: Download and convert KJV
+              shell: pwsh
+              run: |
+                  $ProgressPreference = 'SilentlyContinue'
+                  Invoke-WebRequest -Uri "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip" -OutFile kjv.zip
+                  $hash = (Get-FileHash kjv.zip -Algorithm SHA256).Hash.ToLower()
+                  if ($hash -ne "78f16ccdd16a03866285e103a0bb147480efaab6466d345e6de26a6cf0486d92") { throw "KJV archive checksum mismatch: $hash" }
+                  Expand-Archive kjv.zip -DestinationPath kjv-usfm -Force
+                  node scripts/hydra/prepare-kjv.mjs kjv-usfm resources/bibles/KJV.fsb
+
+            - name: Bundle the app's scripture detector
+              shell: pwsh
+              run: |
+                  npm install --prefix .hydra-tools --no-save --no-package-lock esbuild@0.24.0
+                  node scripts/hydra/build-speech-detector.mjs .hydra-tools
+
+            - name: Transcribe and detect with the app's model
               run: node scripts/hydra/test-speech-audio.mjs
 
             - uses: actions/upload-artifact@v4

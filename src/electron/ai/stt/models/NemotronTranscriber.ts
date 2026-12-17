@@ -47,7 +47,7 @@ export class NemotronTranscriber {
 
         this.fallback = new NemotronDriver({
             language: this.options.language || "en",
-            decodeLanguage: this.options.language,
+            decodeLanguage: this.options.language || "en",
             modelDir: this.modelDir,
             runtimeDir: this.runtimeDir,
             onSegment: this.onSegment,
@@ -122,7 +122,7 @@ export class NemotronTranscriber {
             if (!this.stopped) this.onError(`Nemotron transcription process exited unexpectedly (code ${code})`)
         })
 
-        this.post(child, { type: "start", language: this.options.language || "en", decodeLanguage: this.options.language, modelDir: this.modelDir, runtimeDir: this.runtimeDir })
+        this.post(child, { type: "start", language: this.options.language || "en", decodeLanguage: this.options.language || "en", modelDir: this.modelDir, runtimeDir: this.runtimeDir })
 
         const ok = await new Promise<boolean>((resolve) => {
             const timer = setTimeout(() => {
