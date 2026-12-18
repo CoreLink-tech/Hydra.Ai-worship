@@ -12,6 +12,7 @@ import { stopApiListener } from "./api"
 import { stopMidi } from "./midi"
 import { SpeechToText } from "../ai/stt/SpeechToTextManager"
 import { unsetPlayingAudio } from "../audio/nowPlaying"
+import { runPendingUpdateInstall } from "./updater"
 
 export let dialogClose = false // is unsaved
 export function callClose(e: Electron.Event) {
@@ -63,6 +64,12 @@ export async function exitApp() {
 
     if (powerSaveBlockerId !== null) {
         powerSaveBlocker.stop(powerSaveBlockerId)
+    }
+
+    // Hydra: a downloaded update installs here, after everything has been saved and closed
+    if (runPendingUpdateInstall()) {
+        setTimeout(() => app.exit(), 4000)
+        return
     }
 
     try {

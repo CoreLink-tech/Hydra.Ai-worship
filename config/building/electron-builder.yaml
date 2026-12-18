@@ -1,6 +1,12 @@
 appId: app.hydra.worship
 productName: Hydra.AI Worship
 artifactName: HydraAIWorship-Setup-${version}.exe
+# In-app updates (Updates page): the app reads latest.yml from the newest Hydra release.
+publish:
+    provider: generic
+    url: https://github.com/CoreLink-tech/Hydra.Ai-worship/releases/latest/download
+    channel: latest
+
 electronLanguages:
     - en-US
 

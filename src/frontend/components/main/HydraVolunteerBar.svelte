@@ -2,7 +2,7 @@
     import { get } from "svelte/store"
     import { OutputHelper } from "../helpers/OutputHelper"
     import { toggleOutputs } from "../helpers/output"
-    import { activeDrawerTab, ai, drawer, outputs } from "../../stores"
+    import { activeDrawerTab, activePopup, ai, drawer, outputs } from "../../stores"
     import { hydraBlanked, hydraSimpleMode, hydraSpeechOpen, hydraSpeechSetupOpen } from "../../hydraStore"
     import { nextBlankState } from "../../utils/hydraBlank"
     import { getLiveOutput, hasLiveContent } from "../../utils/hydraOutput"
@@ -40,6 +40,7 @@
         <button on:click={() => OutputHelper.advanceOutputs("next")}>Next</button>
     {/if}
     <button class="speech" on:click={openSpeech}>Speech</button>
+    <button class="updates" data-testid="hydra-updates-button" on:click={() => activePopup.set("update_manager")}>Updates</button>
     <button class="blank" on:click={blank}>BLANK <small>F8</small></button>
     <button class="mode" on:click={() => hydraSimpleMode.set(!$hydraSimpleMode)}>
         {$hydraSimpleMode ? "Advanced mode" : "Simple mode"}

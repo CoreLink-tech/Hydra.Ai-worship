@@ -72,6 +72,8 @@ export enum Main {
     ////
     SHOWS = "SHOWS",
     AUTO_UPDATE = "AUTO_UPDATE",
+    HYDRA_UPDATE = "HYDRA_UPDATE",
+    HYDRA_UPDATE_STATUS = "HYDRA_UPDATE_STATUS",
     URL = "URL",
     LANGUAGE = "LANGUAGE",
     GET_PATHS = "GET_PATHS",
@@ -222,6 +224,7 @@ export interface MainSendPayloads {
     [Main.DELETE_BACKUP]: { path: string }
     [Main.SPELLCHECK]: { addToDictionary?: string; fixSpelling?: string }
     [Main.URL]: string
+    [Main.HYDRA_UPDATE]: HydraUpdateRequest
     [Main.LANGUAGE]: { lang: string; strings: Dictionary }
     [Main.UPDATE_DATA_PATH]: { newPath: string; oldPath: string }
     [Main.LOG_ERROR]: ErrorLog
@@ -446,6 +449,23 @@ export interface MainReturnPayloads {
     [Main.AI_SETUP]: Promise<boolean>
     [Main.AI_SET_KEY]: Promise<boolean>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
+    // Hydra updates
+    [Main.HYDRA_UPDATE]: Promise<HydraUpdateStatus>
+    [Main.HYDRA_UPDATE_STATUS]: HydraUpdateStatus
+}
+
+export interface HydraUpdateRequest {
+    action: "check" | "download" | "install" | "status"
+}
+export interface HydraUpdateStatus {
+    state: "idle" | "checking" | "uptodate" | "available" | "downloading" | "downloaded" | "installing" | "error"
+    currentVersion: string
+    latestVersion?: string
+    notes?: string
+    percent?: number
+    transferred?: number
+    total?: number
+    error?: string
 }
 
 ///////////

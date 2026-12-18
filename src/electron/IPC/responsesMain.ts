@@ -47,7 +47,7 @@ import { closeMidiInPorts, getMidiInputs, getMidiOutputs, receiveMidi, sendMidi 
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
-import checkForUpdates from "../utils/updater"
+import checkForUpdates, { getUpdateStatus, hydraUpdate } from "../utils/updater"
 import { sendToMain } from "./main"
 
 // no need to await Promise returns here
@@ -96,6 +96,8 @@ export const mainResponses: MainResponses = {
     // MAIN
     [Main.SHOWS]: (() => loadShowsAsync()) as any,
     [Main.AUTO_UPDATE]: () => checkForUpdates(),
+    [Main.HYDRA_UPDATE]: (data) => hydraUpdate(data),
+    [Main.HYDRA_UPDATE_STATUS]: () => getUpdateStatus(),
     [Main.URL]: (data) => openURL(data),
     [Main.LANGUAGE]: (data) => setGlobalMenu(data.strings),
     [Main.GET_PATHS]: () => getPaths(),
