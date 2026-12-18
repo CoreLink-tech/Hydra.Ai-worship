@@ -118,12 +118,20 @@ jobs:
                   npx electron-builder --config config/building/electron-builder.yaml --win nsis --x64 --publish never -c.extraMetadata.version="$TEST_VERSION" -c.directories.output=dist-update
                   ls -la dist dist-update
             - name: Update test (Updates page installs the newer build over the old one)
-              id: update
               if: steps.testbuild.outcome == 'success'
               continue-on-error: true
               env:
                   UPDATE_DIR: dist-update
-              run: node scripts/hydra/test-update.mjs
+              run: node scripts/hydra/test-update.mjs start
+            - name: Update test, after install (version, reopen, settings)
+              if: steps.testbuild.outcome == 'success'
+              continue-on-error: true
+              run: node scripts/hydra/test-update.mjs verify
+            - name: Update test result
+              id: update
+              if: always()
+              continue-on-error: true
+              run: node scripts/hydra/check-update-summary.mjs
             - uses: actions/upload-artifact@v4
               if: always()
               with:
@@ -157,7 +165,7 @@ jobs:
                       gh release create "$TAG" $FILES $KIND --generate-notes --title "Hydra.AI Worship $VERSION"
                   fi
             - name: Fail the run if the update test failed
-              if: steps.testbuild.outcome == 'failure' || steps.update.outcome == 'failure'
+              if: steps.update.outcome != 'success'
               shell: bash
               run: |
                   echo "Update test failed. See update-test-summary.txt in the hydra-release-screenshots artifact."
