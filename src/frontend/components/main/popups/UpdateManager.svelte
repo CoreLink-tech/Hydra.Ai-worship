@@ -100,6 +100,10 @@
     p {
         margin: 0;
         line-height: 1.4;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
     }
     .ok {
         color: #34d399;
