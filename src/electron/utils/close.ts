@@ -33,6 +33,14 @@ export async function exitApp() {
 
     console.info("Closing app!")
 
+    // Hydra: the work is already saved when the window closes. Start the update installer now,
+    // before any await, because the app can quit as soon as the last window has closed.
+    if (runPendingUpdateInstall()) {
+        console.info("Hydra update installer started")
+        setTimeout(() => app.exit(), 4000)
+        return
+    }
+
     dialogClose = false
 
     SpeechToText.stop()
@@ -64,12 +72,6 @@ export async function exitApp() {
 
     if (powerSaveBlockerId !== null) {
         powerSaveBlocker.stop(powerSaveBlockerId)
-    }
-
-    // Hydra: a downloaded update installs here, after everything has been saved and closed
-    if (runPendingUpdateInstall()) {
-        setTimeout(() => app.exit(), 4000)
-        return
     }
 
     try {
