@@ -163,6 +163,8 @@ if (mainWindow) {
             }
             result(`${label} shows offline KJV text`, hasText && !stale, `found=${hasText} stale=${stale}`)
             advisory(`${label} sends the verse live`, live, `status=${status}`)
+            const panelLabel = ((await mainWindow.locator(".live-panel .reference").first().innerText({ timeout: 3000 }).catch(() => "")) || "").trim()
+            result(`${label} Live panel shows the book name`, panelLabel === label, `panel="${panelLabel}"`)
             await search.fill("")
             await delay(300)
         } catch (error) {

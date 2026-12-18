@@ -2,14 +2,12 @@
     import { activeScripture, outputs } from "../../stores"
     import { hydraBlanked } from "../../hydraStore"
     import { getLiveOutput, hasLiveContent } from "../../utils/hydraOutput"
+    import { hydraReferenceLabel } from "../../utils/hydraReferenceLabel"
 
     $: currentOutput = getLiveOutput($outputs)
     $: status = $hydraBlanked ? "BLANK" : hasLiveContent(currentOutput) ? "LIVE" : "READY"
     $: reference = $activeScripture?.reference
-    $: bookName = reference?.book ? `Book ${reference.book}` : ""
-    $: chapter = reference?.chapters?.[0] || ""
-    $: verse = String(reference?.verses?.[0]?.[0] || "").split("_")[0]
-    $: label = reference?.book ? `${bookName} ${chapter}${verse ? ":" + verse : ""}`.trim() : "No verse selected"
+    $: label = hydraReferenceLabel(reference) || "No verse selected"
 </script>
 
 <div class="live-panel" class:live={status === "LIVE"} class:blank={status === "BLANK"}>
