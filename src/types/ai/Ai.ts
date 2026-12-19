@@ -13,6 +13,8 @@ export interface MatchResult {
     confidence: number // 1-100
 
     scriptureMatchType?: "content"
+    // Hydra: book and chapter were heard but no verse yet - the caller must wait for the speaker instead of guessing verse 1
+    chapterOnly?: boolean
     scriptureTranslation?: string
     scriptureIsNewTranslation?: boolean
 }

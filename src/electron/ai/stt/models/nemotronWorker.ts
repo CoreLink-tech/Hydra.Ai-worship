@@ -55,6 +55,7 @@ export class NemotronDriver implements TranscriptionDriver {
     private emittedAtOpen = 0
     private emittedChars = 0
     private nextEmitStartMs = 0
+    private lastInterim = ""
 
     constructor(options: NemotronOptions) {
         this.options = options
@@ -191,7 +192,7 @@ export class NemotronDriver implements TranscriptionDriver {
         const final = mode !== "growing"
         const text = hypothesis.text
         if (!text) {
-            if (!final) this.options.onInterim?.("")
+            if (!final) this.sendInterim("")
             return
         }
 
@@ -206,7 +207,7 @@ export class NemotronDriver implements TranscriptionDriver {
                 if (candidate) this.emitText(candidate, false, confidence)
             }
             this.resetDecoder()
-            this.options.onInterim?.("")
+            this.sendInterim("")
             return
         }
 
@@ -226,7 +227,14 @@ export class NemotronDriver implements TranscriptionDriver {
         // an empty segment at close marks the utterance end
         if (candidate || (mode === "closed" && this.emittedChars > 0)) this.emitText(candidate, mode === "closed", confidence, glue)
 
-        this.options.onInterim?.(final ? "" : text.slice(this.emittedChars).trim())
+        this.sendInterim(final ? "" : text.slice(this.emittedChars).trim())
+    }
+
+    // Hydra: the hypothesis is read every 100 ms push, but only a change is worth sending to the app
+    private sendInterim(text: string) {
+        if (text === this.lastInterim) return
+        this.lastInterim = text
+        this.options.onInterim?.(text)
     }
 
     private resetDecoder() {
@@ -256,6 +264,8 @@ export class NemotronDriver implements TranscriptionDriver {
         if (this.options.language) segment.language = this.options.language
 
         this.nextEmitStartMs = endMs
+        // a segment clears the app's interim text, so the next interim must be sent even if it repeats the last one
+        this.lastInterim = ""
         this.options.onSegment(segment)
     }
 }

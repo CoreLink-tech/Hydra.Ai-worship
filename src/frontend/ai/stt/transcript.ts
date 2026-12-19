@@ -24,7 +24,7 @@ interface PushedWord {
 
 export class Transcript {
     private static readonly MAX_TRANSCRIPT_CHARS = 10000
-    private static readonly INTERIM_DEBOUNCE_MS = 350
+    private static readonly INTERIM_THROTTLE_MS = 150
 
     static push(part: TranscriptPart) {
         if (!get(ai).enabled) return
@@ -43,16 +43,19 @@ export class Transcript {
             return { finalized, unprocessed: "" }
         })
 
-        if (this.interimTimeout) clearTimeout(this.interimTimeout)
-
         if (part.interim) {
-            this.interimTimeout = setTimeout(() => {
-                this.interimTimeout = null
-                this.processPendingChunk()
-            }, this.INTERIM_DEBOUNCE_MS)
+            // Hydra: throttle, not debounce. Interim text can arrive many times a second while someone speaks,
+            // and a debounce would push detection back every time, so the last word (the verse number) was never checked.
+            if (!this.interimTimeout) {
+                this.interimTimeout = setTimeout(() => {
+                    this.interimTimeout = null
+                    this.processPendingChunk(true)
+                }, this.INTERIM_THROTTLE_MS)
+            }
         } else {
+            if (this.interimTimeout) clearTimeout(this.interimTimeout)
             this.interimTimeout = null
-            this.processPendingChunk()
+            this.processPendingChunk(false)
         }
     }
 
@@ -64,11 +67,13 @@ export class Transcript {
         newToast("actions.copied")
     }
 
-    private static processPendingChunk() {
-        const chunk = this.getTranscriptChunk()
+    private static processPendingChunk(interim: boolean) {
+        // Hydra: an interim look only peeks. The words stay "new" until the final text arrives, so the full search
+        // (quotes, version names, LLM) still runs on them. Interim text only gets the cheap spoken-reference check.
+        const chunk = this.getTranscriptChunk(!interim)
         if (chunk.newWordsCount === 0) return
 
-        AiManager.processSTTChunk(chunk)
+        AiManager.processSTTChunk({ ...chunk, interim })
     }
 
     private static readonly OVERLAP_WORDS = 8
@@ -95,13 +100,13 @@ export class Transcript {
         return words ? Math.round(sum / words) : undefined
     }
 
-    private static getTranscriptChunk() {
+    private static getTranscriptChunk(commit = true) {
         const { finalized = "", unprocessed = "" } = get(sttTranscript)
         const combined = `${finalized} ${unprocessed}`.trim()
-        if (!combined) return this.resetState()
+        if (!combined) return commit ? this.resetState() : { chunkWithOverlap: "", newWordsCount: 0 }
 
         let words = combined.split(/\s+/).filter(Boolean)
-        if (!words.length) return this.resetState()
+        if (!words.length) return commit ? this.resetState() : { chunkWithOverlap: "", newWordsCount: 0 }
 
         if (words.length > this.MAX_CHUNK_WORDS) words = words.slice(-this.MAX_CHUNK_WORDS)
 
@@ -109,7 +114,7 @@ export class Transcript {
         const newWordsCount = words.length - startIdx
         const chunkStartIdx = Math.max(0, startIdx - this.OVERLAP_WORDS)
 
-        this.lastSentWords = words
+        if (commit) this.lastSentWords = words
 
         return {
             chunkWithOverlap: words.slice(chunkStartIdx).join(" "),

@@ -17,22 +17,46 @@ export class AiManager {
     private static lastMatch: number = 0
     private static MAX_LLM_REQUEST_AFTER_MATCH = 5000
     private static latestSearchId: number = 0
+    // Hydra: interim (reference-only) searches count separately, so a stream of them never cancels a full search that is still running
+    private static latestInterimSearchId: number = 0
 
-    static async processSTTChunk(chunk: { chunkWithOverlap: string; newWordsCount: number; confidence?: number }) {
-        this.triggerBackgroundPreload()
+    // interim = the last word is still being decoded: only the cheap spoken-reference check runs on it
+    static async processSTTChunk(chunk: { chunkWithOverlap: string; newWordsCount: number; confidence?: number; interim?: boolean }) {
+        this.preload()
 
-        const searchId = ++this.latestSearchId
-        const isCancelled = () => searchId !== this.latestSearchId
+        const interim = !!chunk.interim
+        const searchId = interim ? ++this.latestInterimSearchId : ++this.latestSearchId
+        const isCancelled = () => searchId !== (interim ? this.latestInterimSearchId : this.latestSearchId)
 
-        const stringMatch = await this.stringDetection(chunk.chunkWithOverlap, isCancelled)
+        const startedAt = performance.now()
+        const stringMatch = await this.stringDetection(chunk.chunkWithOverlap, isCancelled, chunk.interim)
         if (isCancelled()) return
 
+        const took = Math.round(performance.now() - startedAt)
+        if (stringMatch || took >= 30) console.info(`[hydra-timing] detection ${took} ms${chunk.interim ? " (interim)" : ""} -> ${stringMatch?.content ?? "no match"}`)
+
+        // book and chapter without a verse: wait for the speaker instead of showing verse 1.
+        // If the verse never comes, offer verse 1 as a suggestion only (50 or below never auto-plays).
+        if (stringMatch?.chapterOnly) {
+            this.holdMatch({ ...stringMatch, confidence: 50, chapterOnly: false }, this.CHAPTER_HOLD_MS)
+            return
+        }
+
+        // a reference read from interim text can still change in its last word ("twenty" -> "twenty one"),
+        // so show it only if nothing newer arrives for a moment. The final text shows it immediately.
+        if (stringMatch && interim) {
+            this.holdMatch(stringMatch, this.INTERIM_CONFIRM_MS)
+            return
+        }
+
         if (stringMatch) {
+            this.clearHold() // a final match supersedes anything still waiting
             this.newMatch(stringMatch)
             this.lastMatch = Date.now()
             return
         }
 
+        if (chunk.interim) return
         if (this.lastMatch && Date.now() - this.lastMatch < this.MAX_LLM_REQUEST_AFTER_MATCH) return
 
         const llmManager = getLLMManager()
@@ -46,9 +70,10 @@ export class AiManager {
         }
     }
 
-    private static async stringDetection(textChunk: string, isCancelled?: () => boolean) {
-        const scriptureMatch = await this.globalBibleDetection(textChunk, isCancelled)
+    private static async stringDetection(textChunk: string, isCancelled?: () => boolean, interim = false) {
+        const scriptureMatch = await this.globalBibleDetection(textChunk, isCancelled, interim)
         if (scriptureMatch) return scriptureMatch
+        if (interim) return null
 
         const scriptureVersionMatch = await detectBibleVersion(textChunk, isCancelled)
         if (scriptureVersionMatch) return scriptureVersionMatch
@@ -57,13 +82,39 @@ export class AiManager {
     }
 
     private static isPreloadStarted: boolean = false
-    private static triggerBackgroundPreload() {
+    // Hydra: called when listening starts (not on the first spoken chunk), so the search index is ready before anyone speaks
+    static preload() {
         if (this.isPreloadStarted) return
         this.isPreloadStarted = true
 
-        // load scriptures
         const localScriptureIds = this.getLocalScriptureIds()
+
+        // the Bible on screen first: every spoken reference is checked against it
+        let activeBibleId = get(drawerTabsData)?.scripture?.activeSubTab
+        const activeData = activeBibleId ? get(scriptures)[activeBibleId] : null
+        if (activeData?.collection?.versions?.length) activeBibleId = activeData.collection.versions[0]
+        if (activeBibleId && localScriptureIds.includes(activeBibleId)) BibleCacheManager.getCache(activeBibleId)
+
         BibleCacheManager.preloadAllInBackground(localScriptureIds)
+    }
+
+    // One match waits here at a time; a newer match replaces it, so a half-spoken reference never reaches the screen.
+    // The model decodes in steps of about a second, so a missing verse number gets longer than one step.
+    private static holdTimer: ReturnType<typeof setTimeout> | null = null
+    private static CHAPTER_HOLD_MS = 1500
+    private static INTERIM_CONFIRM_MS = 500
+    private static holdMatch(match: MatchResult, ms: number) {
+        this.clearHold()
+        this.holdTimer = setTimeout(() => {
+            this.holdTimer = null
+            this.newMatch(match)
+            this.lastMatch = Date.now()
+        }, ms)
+    }
+    private static clearHold() {
+        if (!this.holdTimer) return
+        clearTimeout(this.holdTimer)
+        this.holdTimer = null
     }
 
     private static getLocalScriptureIds() {
@@ -73,7 +124,7 @@ export class AiManager {
     }
 
     private static scriptureAlerted: boolean = false
-    private static async globalBibleDetection(textChunk: string, isCancelled?: () => boolean) {
+    private static async globalBibleDetection(textChunk: string, isCancelled?: () => boolean, interim = false) {
         let activeBibleId = get(drawerTabsData)?.scripture?.activeSubTab
         if (!activeBibleId) return null
 
@@ -91,7 +142,7 @@ export class AiManager {
             return null
         }
 
-        const match = await this.bibleDetection(activeBibleId, textChunk, isCancelled)
+        const match = await this.bibleDetection(activeBibleId, textChunk, isCancelled, interim)
         if (!match) return null
 
         // reference type matches stays on the active scripture
@@ -116,11 +167,11 @@ export class AiManager {
         return match
     }
 
-    private static async bibleDetection(id: string, textChunk: string, isCancelled?: () => boolean) {
+    private static async bibleDetection(id: string, textChunk: string, isCancelled?: () => boolean, interim = false) {
         const bibleCache = await BibleCacheManager.getCache(id)
         if (!bibleCache || isCancelled?.()) return null
 
-        const match = await bibleCache.search(textChunk, AiManager.liveContent, isCancelled)
+        const match = await bibleCache.search(textChunk, AiManager.liveContent, isCancelled, { referencesOnly: interim })
         if (!match) return null
 
         match.scriptureTranslation = id

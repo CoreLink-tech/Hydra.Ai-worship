@@ -6,6 +6,7 @@
     import Tabs from "../../../components/main/Tabs.svelte"
     import { activePage, ai, aiSmartAction, aiSttStatus, language, mediaDownloads, settingsTab, sttTempDisabled, sttTranscript } from "../../../stores"
     import { hydraSpeechOpen } from "../../../hydraStore"
+    import { AiManager } from "../../manager/AiManager"
     import { audioLevelStore, resolveSttEngine, SpeechToText } from "../../stt/stt"
     import AiChat from "./AiChat.svelte"
     import AiRing from "./AiRing.svelte"
@@ -90,6 +91,8 @@
         const micChanged = (mic || "") !== lastMic
         const engineChanged = engine !== lastEngine
         if (shouldBeActive) {
+            // build the scripture search index while the speech model loads, so the first reference is not delayed
+            AiManager.preload()
             const isCurrentlyActive = state === "listening" || state === "processing" || state === "loading"
             if (isCurrentlyActive && !micChanged && !engineChanged) return
             const wasInactive = state === "inactive"

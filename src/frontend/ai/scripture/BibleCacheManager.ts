@@ -3,7 +3,7 @@ import { get } from "svelte/store"
 import { loadJsonBible } from "../../components/drawer/bible/scripture"
 import { scriptures } from "../../stores"
 import { BibleSearchDetector } from "./BibleSearchDetector"
-import { CHAPTER_PATTERN, ORDINAL_PREFIX_PATTERN, PSALM_NORMALIZATION_MAP, VERSE_PATTERN } from "./referenceDictionary"
+import { buildReferenceRegex, PSALM_NORMALIZATION_MAP } from "./referenceDictionary"
 
 export interface BibleCacheData {
     versePool: string[]
@@ -37,7 +37,9 @@ export class BibleCacheManager {
             const bible = (await loadJsonBible(bibleId))?.data
             if (!bible) return null
 
+            const buildStart = performance.now()
             const cacheData = await this.buildCacheAsync(bible)
+            console.info(`[hydra-timing] scripture search index for ${bibleId} built in ${Math.round(performance.now() - buildStart)} ms`)
             const searchCache = new BibleSearchDetector(cacheData)
 
             this.rawCaches.set(bibleId, cacheData)
@@ -225,10 +227,7 @@ export class BibleCacheManager {
             }
         }
 
-        // Hydra: include the singular "Psalm" for Bibles that name the book "Psalms"; longest names first
-        const patternNames = [...bookNames, ...bookNames.map((b) => PSALM_NORMALIZATION_MAP[b.toLowerCase()]).filter(Boolean)].sort((a, b) => b.length - a.length)
-        const bookPattern = patternNames.map((b) => b.replace(/\s+/g, "\\s+")).join("|")
-        const refRegex = new RegExp(`\\b((?:(?:[1-3]|${ORDINAL_PREFIX_PATTERN})\\s+)?(?:${bookPattern}))\\b\\s*(?:${CHAPTER_PATTERN})?\\s*(\\d+)(?:[\\s,:.]+(?:${VERSE_PATTERN})?\\s*(\\d+)(?:\\s*[-–—]\\s*(\\d+))?)?`, "iu")
+        const refRegex = buildReferenceRegex(bookNames)
 
         return {
             versePool,

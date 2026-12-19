@@ -5,6 +5,14 @@ import { normalizeNumbers } from "./numbers"
 import { normalizeBookName, RANGE_PATTERN, VERSE_PATTERN } from "./referenceDictionary"
 import { normalizeReferences } from "./references"
 
+// Tuning knob: lowest confidence a text-content match (no spoken reference) may have. Validate against real rehearsal logs.
+export const MIN_CONTENT_CONFIDENCE = 80
+
+export interface SearchOptions {
+    // only look for spoken references: the cheap path, used while the last word is still being decoded
+    referencesOnly?: boolean
+}
+
 export class BibleSearchDetector {
     constructor(private cacheData: BibleCacheData) {}
 
@@ -34,10 +42,13 @@ export class BibleSearchDetector {
 
             if (!startVerseNum) {
                 if (chapterData.verseCount < 1) continue
+                // Hydra: the verse may simply not have been spoken yet ("psalm one" ... "verse eight"), so verse 1 is only a guess.
+                // The caller holds it until the speaker stops, and replaces it if a verse arrives.
                 return {
                     type: "scripture",
                     content: `${chapterData.bookName} ${chapterData.chapterNumber}:1`,
-                    confidence: 75
+                    confidence: 75,
+                    chapterOnly: true
                 }
             }
 
@@ -465,7 +476,8 @@ export class BibleSearchDetector {
 
         const confidence = Math.min(Math.max(Math.round(baseConfidence), 51), 98)
 
-        if (confidence < 70) {
+        // Hydra: matches in the 70s were mostly scattered common words in a mis-heard sentence ("one of his" -> Luke 11:1)
+        if (confidence < MIN_CONTENT_CONFIDENCE) {
             return { match: null, hasAnyCandidates: true, isAmbiguous }
         }
 
@@ -477,7 +489,7 @@ export class BibleSearchDetector {
     }
 
     private readonly DEBUG_MODE = false
-    public async search(transcript: string, currentlyOutputted: string, isCancelled?: () => boolean): Promise<MatchResult | null> {
+    public async search(transcript: string, currentlyOutputted: string, isCancelled?: () => boolean, options?: SearchOptions): Promise<MatchResult | null> {
         if (this.DEBUG_MODE) console.log("[DETECTION] Starting search with transcript:", transcript)
         if (isCancelled?.()) return null
 
@@ -496,6 +508,10 @@ export class BibleSearchDetector {
         if (this.DEBUG_MODE) console.log("[DETECTION] Reference match result:", refMatch)
 
         if (isCancelled?.()) return null
+
+        // explicit book/chapter/verse reference has priority over any text match, so return it before the full-Bible text search below
+        if (refMatch && refMatch.confidence >= 75) return refMatch
+        if (options?.referencesOnly) return null
 
         // 1. Run active-context and fresh-context evaluations simultaneously
         const activeRawPromise = this.findContentMatch(transcript, currentlyOutputted, isCancelled)
@@ -522,9 +538,6 @@ export class BibleSearchDetector {
         }
 
         if (this.DEBUG_MODE) console.log("[DETECTION] Best content match:", bestContentMatch)
-
-        // explicit book/chapter/verse reference has priority
-        if (refMatch && refMatch.confidence >= 75) return refMatch
 
         return bestContentMatch || null
     }

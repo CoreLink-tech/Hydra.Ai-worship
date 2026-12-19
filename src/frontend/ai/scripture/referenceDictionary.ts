@@ -95,3 +95,11 @@ export const RANGE_PATTERN = RANGE_KEYWORDS.join("|")
 export const ORDINAL_PREFIX_PATTERN = ORDINAL_BOOK_PREFIXES.join("|")
 export const OF_PATTERN = PREPOSITIONS_OF.join("|")
 export const THE_PATTERN = ARTICLES_THE.join("|")
+
+// Hydra: speech turns "Psalms" into "Psalm", so a Bible that names the book "Psalms" also answers to the singular; longest names first.
+// Lives here (not in BibleCacheManager) so the detector can be tested without loading Bibles.
+export function buildReferenceRegex(bookNames: string[]): RegExp {
+    const patternNames = [...bookNames, ...bookNames.map((b) => PSALM_NORMALIZATION_MAP[b.toLowerCase()]).filter(Boolean)].sort((a, b) => b.length - a.length)
+    const bookPattern = patternNames.map((b) => b.replace(/\s+/g, "\\s+")).join("|")
+    return new RegExp(`\\b((?:(?:[1-3]|${ORDINAL_PREFIX_PATTERN})\\s+)?(?:${bookPattern}))\\b\\s*(?:${CHAPTER_PATTERN})?\\s*(\\d+)(?:[\\s,:.]+(?:${VERSE_PATTERN})?\\s*(\\d+)(?:\\s*[-–—]\\s*(\\d+))?)?`, "iu")
+}
