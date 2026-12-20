@@ -1,0 +1,52 @@
+name: Hydra Test Build (never published)
+
+# Builds an unsigned Windows installer for testing a branch and attaches it to the run as a download.
+# It has no release step and never touches the published release or latest.yml, so installed copies are not offered it.
+
+on:
+    workflow_dispatch:
+    push:
+        branches:
+            - fix/speech-latency-false-matches
+
+permissions:
+    contents: read
+
+jobs:
+    windows_test_build:
+        name: Build unsigned Windows installer (test only)
+        runs-on: windows-2022
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Download and verify KJV
+              shell: pwsh
+              run: |
+                  Invoke-WebRequest -Uri "https://ebible.org/Scriptures/eng-kjv2006_usfm.zip" -OutFile kjv.zip
+                  $hash = (Get-FileHash kjv.zip -Algorithm SHA256).Hash.ToLower()
+                  Write-Host "KJV archive SHA-256: $hash"
+                  if ($hash -ne "78f16ccdd16a03866285e103a0bb147480efaab6466d345e6de26a6cf0486d92") { throw "KJV archive checksum mismatch: $hash" }
+                  Expand-Archive kjv.zip -DestinationPath kjv-usfm -Force
+            - name: Convert KJV
+              shell: pwsh
+              run: node scripts/hydra/prepare-kjv.mjs kjv-usfm resources/bibles/KJV.fsb
+            - name: Verify KJV
+              shell: pwsh
+              run: node scripts/hydra/check-kjv.mjs resources/bibles/KJV.fsb
+            # run the tests but still produce an installer, so a test failure can be looked at on the real build
+            - name: Unit tests
+              continue-on-error: true
+              run: npm run test:unit
+            - run: npm run build
+            - run: npx electron-builder --config config/building/electron-builder.yaml --win nsis --x64 --publish never
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: HydraAIWorship-test-installer
+                  path: dist/HydraAIWorship-Setup-*.exe
+                  retention-days: 7
+                  if-no-files-found: error
