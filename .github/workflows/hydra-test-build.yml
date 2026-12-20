@@ -1,7 +1,8 @@
-name: Hydra Test Build (never published)
+name: Hydra Test Build (pre-release only)
 
-# Builds an unsigned Windows installer for testing a branch and attaches it to the run as a download.
-# It has no release step and never touches the published release or latest.yml, so installed copies are not offered it.
+# Builds an unsigned Windows installer for testing a branch, attaches it to the run, and publishes it as a GitHub PRE-RELEASE
+# under its own test tag. It never touches the real release or latest.yml. The Updates page reads releases/latest/download,
+# and GitHub's "latest" skips pre-releases, so installed copies are not offered a test build.
 
 on:
     workflow_dispatch:
@@ -10,7 +11,12 @@ on:
             - fix/speech-latency-false-matches
 
 permissions:
-    contents: read
+    contents: write
+
+# a newer push to the branch cancels the build still running for the older one
+concurrency:
+    group: hydra-test-build-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
     windows_test_build:
@@ -50,3 +56,20 @@ jobs:
                   path: dist/HydraAIWorship-Setup-*.exe
                   retention-days: 7
                   if-no-files-found: error
+            - name: Publish as a pre-release (never the latest release)
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  SHORT_SHA="${GITHUB_SHA::7}"
+                  TAG="hydra-test-v${VERSION}-${SHORT_SHA}"
+                  FILE=$(ls dist/HydraAIWorship-Setup-*.exe | head -n 1)
+                  test -f "$FILE" || { echo "Installer not found"; exit 1; }
+                  # a tag starting hydra-v would start the real release workflow
+                  case "$TAG" in hydra-v*) echo "Refusing a tag that would start the real release"; exit 1;; esac
+                  # installer only: latest.yml is not uploaded, and --latest=false keeps it off the Updates page
+                  gh release create "$TAG" "$FILE" --prerelease --latest=false --target "$GITHUB_SHA" \
+                      --title "TEST BUILD ${VERSION} (${SHORT_SHA}) speech fixes, not for general use" \
+                      --notes "Test build of branch ${GITHUB_REF_NAME} for rehearsal. Not offered by the Updates page. Delete this release after testing."
+                  echo "Published pre-release $TAG"
